@@ -1,0 +1,58 @@
+# --- Secretos y configuración local ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+application-local.properties
+application-*.local.properties
+
+# --- Backend (Maven / Spring Boot) ---
+backend/target/
+# Fotos cargadas en desarrollo (ADR 0004).
+backend/imagenes/
+
+# --- Frontend (Node / Vite) ---
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+*.local
+
+# --- Logs y archivos temporales ---
+*.log
+logs/
+npm-debug.log*
+*.tmp
+*.swp
+*~
+
+# --- Sistema operativo ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Editores e IDE ---
+.idea/
+*.iml
+.vscode/
+*.code-workspace
+.project
+.classpath
+.settings/
+
+# --- Herramientas de IA (estado local, configuración personal y caché) ---
+# AGENTS.md sí se versiona: son las instrucciones del proyecto.
+.claude/
+CLAUDE.local.md
+.codex/
+.cursor/
+.cursorignore
+.aider*
+.continue/
+.windsurf/
+.copilot/
+.gemini/
+.specstory/
