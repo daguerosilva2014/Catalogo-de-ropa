@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Carga, eliminación y consulta de las fotos de una prenda.
@@ -18,8 +19,8 @@ import org.springframework.stereotype.Service;
  * evita que una falla deje una foto a medias: al cargar, primero el archivo y después la referencia (si la
  * referencia falla, se borra el archivo); al eliminar, primero la referencia y después el archivo. Lo peor
  * que puede pasar es un archivo sin uso, que se registra en los logs. Por eso estos métodos no son
- * {@code @Transactional}: cada operación del repositorio confirma su propia transacción, y una falla al
- * confirmar se detecta dentro del {@code try}.
+ * {@code @Transactional}: el archivo se guarda o se borra fuera de la transacción, después de saber si la
+ * base confirmó el cambio.
  */
 @Service
 public class Fotos {
@@ -35,14 +36,19 @@ public class Fotos {
     private final ProductoRepository productos;
     private final VarianteRepository variantes;
     private final AlmacenamientoImagenes almacenamiento;
+    private final Publicacion publicacion;
+    private final TransactionTemplate transaccion;
     private final String urlBase;
 
     public Fotos(FotoRepository fotos, ProductoRepository productos, VarianteRepository variantes,
-            AlmacenamientoImagenes almacenamiento, @Value("${app.imagenes.url-base}") String urlBase) {
+            AlmacenamientoImagenes almacenamiento, Publicacion publicacion, TransactionTemplate transaccion,
+            @Value("${app.imagenes.url-base}") String urlBase) {
         this.fotos = fotos;
         this.productos = productos;
         this.variantes = variantes;
         this.almacenamiento = almacenamiento;
+        this.publicacion = publicacion;
+        this.transaccion = transaccion;
         this.urlBase = urlBase;
     }
 
@@ -72,10 +78,17 @@ public class Fotos {
     }
 
     public void eliminar(Long fotoId) {
-        Foto foto = fotos.findById(fotoId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("La foto no existe."));
-        fotos.delete(foto);
-        eliminarArchivo(foto.getClave());
+        // La referencia se borra en una transacción que también comprueba que una prenda publicada no se quede
+        // sin la última foto de un color. Si la comprobación falla, la transacción se deshace y el archivo queda.
+        String clave = transaccion.execute(estado -> {
+            Foto foto = fotos.findById(fotoId)
+                    .orElseThrow(() -> new RecursoNoEncontradoException("La foto no existe."));
+            Producto producto = publicacion.bloquear(foto.getProducto().getId());
+            fotos.delete(foto);
+            publicacion.verificarQueSigueCompleta(producto);
+            return foto.getClave();
+        });
+        eliminarArchivo(clave);
     }
 
     // Si la prenda ya tiene ese color (en una variante o en otra foto) con otras mayúsculas, se usa la forma

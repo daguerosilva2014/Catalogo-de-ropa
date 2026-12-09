@@ -36,7 +36,7 @@ function backendFalso(iniciales = []) {
       precio: datos.precio,
       estado: 'BORRADOR',
       variantes: [],
-      fotos: [],
+      fotos: [], requisitosFaltantes: [],
     });
     if (ruta === '/api/admin/productos' && metodo === 'POST') {
       const nuevo = aRespuesta(siguienteId++, cuerpo);
@@ -134,7 +134,7 @@ describe('pantallas de prendas', () => {
   it('modifica una prenda existente y confirma que se guardó', async () => {
     vi.stubGlobal('fetch', backendFalso([
       { id: 7, nombre: 'Remera', descripcion: null, categoria: CATEGORIAS[0], precio: 100, estado: 'BORRADOR',
-        variantes: [], fotos: [] },
+        variantes: [], fotos: [], requisitosFaltantes: [] },
     ]));
     mostrar('/admin/productos/7');
 

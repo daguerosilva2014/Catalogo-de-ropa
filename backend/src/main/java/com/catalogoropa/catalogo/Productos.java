@@ -17,10 +17,12 @@ public class Productos {
 
     private final ProductoRepository productos;
     private final CategoriaRepository categorias;
+    private final Publicacion publicacion;
 
-    public Productos(ProductoRepository productos, CategoriaRepository categorias) {
+    public Productos(ProductoRepository productos, CategoriaRepository categorias, Publicacion publicacion) {
         this.productos = productos;
         this.categorias = categorias;
+        this.publicacion = publicacion;
     }
 
     @Transactional(readOnly = true)
@@ -40,12 +42,16 @@ public class Productos {
                 categoria(datos.categoriaId()), datos.precio()));
     }
 
+    /**
+     * Para mostrar el resultado, se vuelve a consultar con {@link #obtener}: la prenda bloqueada se lee sin su
+     * categoría, que ya no se puede cargar cuando termina la transacción.
+     */
     @Transactional
-    public Producto modificar(Long id, DatosProducto datos) {
-        Producto producto = obtener(id);
+    public void modificar(Long id, DatosProducto datos) {
+        Producto producto = publicacion.bloquear(id);
         producto.modificar(datos.nombre().trim(), descripcionLimpia(datos.descripcion()),
                 categoria(datos.categoriaId()), datos.precio());
-        return producto;
+        publicacion.verificarQueSigueCompleta(producto);
     }
 
     private Categoria categoria(Long categoriaId) {

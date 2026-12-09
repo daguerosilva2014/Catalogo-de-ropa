@@ -44,7 +44,8 @@ desktop.ini
 .settings/
 
 # --- Herramientas de IA (estado local, configuración personal y caché) ---
-# AGENTS.md sí se versiona: son las instrucciones del proyecto.
+AGENTS.md
+CLAUDE.md
 .claude/
 CLAUDE.local.md
 .codex/

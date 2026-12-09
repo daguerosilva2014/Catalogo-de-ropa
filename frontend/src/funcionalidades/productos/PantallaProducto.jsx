@@ -5,9 +5,10 @@ import { FormularioProducto } from './FormularioProducto.jsx';
 import { NOMBRES_ESTADO } from './formato.js';
 import { SeccionVariantes } from './SeccionVariantes.jsx';
 import { SeccionFotos } from './SeccionFotos.jsx';
+import { SeccionPublicacion } from './SeccionPublicacion.jsx';
 import { HistorialMovimientos } from '../inventario/HistorialMovimientos.jsx';
 
-/** Pantalla de una prenda: datos generales, variantes con su stock, fotos e historial. Luego se suma la publicación. */
+/** Pantalla de una prenda: publicación, datos generales, variantes con su stock, fotos e historial. */
 export function PantallaProducto() {
   const { id } = useParams();
   const [producto, setProducto] = useState(null);
@@ -40,6 +41,7 @@ export function PantallaProducto() {
               {NOMBRES_ESTADO[producto.estado]}
             </span>
           </div>
+          <SeccionPublicacion producto={producto} onCambio={setProducto} />
           <h2>Datos generales</h2>
           {/* key: si cambia la prenda, el formulario se reinicia con sus datos. */}
           <FormularioProducto key={producto.id} producto={producto} textoBoton="Guardar cambios"

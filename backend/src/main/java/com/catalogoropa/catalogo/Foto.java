@@ -57,6 +57,10 @@ public class Foto {
         return id;
     }
 
+    public Producto getProducto() {
+        return producto;
+    }
+
     public String getColor() {
         return color;
     }

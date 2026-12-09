@@ -70,6 +70,26 @@ public class Producto {
         this.actualizadoEn = Instant.now();
     }
 
+    /** Quien llama debe comprobar antes los requisitos de publicación ({@link Publicacion}). */
+    public void publicar() {
+        if (estado != EstadoPublicacion.PUBLICADO) {
+            estado = EstadoPublicacion.PUBLICADO;
+            actualizadoEn = Instant.now();
+        }
+    }
+
+    /** Un borrador sigue siendo borrador: solo una prenda publicada pasa a despublicada. */
+    public void despublicar() {
+        if (estado == EstadoPublicacion.PUBLICADO) {
+            estado = EstadoPublicacion.DESPUBLICADO;
+            actualizadoEn = Instant.now();
+        }
+    }
+
+    public boolean estaPublicado() {
+        return estado == EstadoPublicacion.PUBLICADO;
+    }
+
     public Long getId() {
         return id;
     }

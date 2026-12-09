@@ -18,6 +18,14 @@ export function modificarProducto(id, datos) {
   return put(`${RUTA}/${id}`, datos);
 }
 
+export function publicarProducto(id) {
+  return post(`${RUTA}/${id}/publicar`);
+}
+
+export function despublicarProducto(id) {
+  return post(`${RUTA}/${id}/despublicar`);
+}
+
 export function crearVariante(productoId, { talle, color, stockInicial }) {
   return post(`${RUTA}/${productoId}/variantes`, { talle, color, stockInicial });
 }

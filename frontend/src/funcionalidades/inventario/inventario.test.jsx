@@ -29,7 +29,7 @@ function backendFalso({ stock = 5, movimientosPrevios = [] } = {}) {
     if (ruta === '/api/admin/categorias') return json(200, []);
     if (ruta === '/api/admin/productos/1') {
       return json(200, { id: 1, nombre: 'Remera', descripcion: null, categoria: null, precio: null,
-        estado: 'BORRADOR', variantes: [{ ...variante }], fotos: [] });
+        estado: 'BORRADOR', variantes: [{ ...variante }], fotos: [], requisitosFaltantes: [] });
     }
     if (ruta.startsWith('/api/admin/productos/1/movimientos')) {
       const pagina = Number(new URL(ruta, 'http://x').searchParams.get('pagina'));

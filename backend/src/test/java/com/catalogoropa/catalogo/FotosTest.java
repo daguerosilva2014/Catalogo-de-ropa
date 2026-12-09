@@ -18,6 +18,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Qué pasa cuando falla una de las dos partes de una foto (el archivo o su referencia en la base). Se usan
@@ -29,8 +31,9 @@ class FotosTest {
     private final ProductoRepository productoRepository = mock(ProductoRepository.class);
     private final VarianteRepository varianteRepository = mock(VarianteRepository.class);
     private final AlmacenamientoImagenes almacenamiento = mock(AlmacenamientoImagenes.class);
+    // Con un administrador de transacciones simulado, el TransactionTemplate solo ejecuta el código recibido.
     private final Fotos fotos = new Fotos(fotoRepository, productoRepository, varianteRepository, almacenamiento,
-            "/imagenes/");
+            mock(Publicacion.class), new TransactionTemplate(mock(PlatformTransactionManager.class)), "/imagenes/");
     private final Producto remera = new Producto("Remera", null, null, null);
 
     @BeforeEach

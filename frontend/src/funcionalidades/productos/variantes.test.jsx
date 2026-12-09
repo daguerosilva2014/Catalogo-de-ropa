@@ -31,7 +31,7 @@ function backendFalso(variantesIniciales = []) {
       return json(200, {
         id: 1, nombre: 'Remera', descripcion: null, categoria: null, precio: null, estado: 'BORRADOR',
         variantes: ordenadas().map(({ id, talle, color, stock }) => ({ id, talle, color, stock })),
-        fotos: [],
+        fotos: [], requisitosFaltantes: [],
       });
     }
     if (ruta === '/api/admin/productos/1/variantes') {

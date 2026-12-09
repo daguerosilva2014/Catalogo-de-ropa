@@ -22,6 +22,7 @@ function backendFalso({ fotosIniciales = [], errorAlCargar = null } = {}) {
         id: 1, nombre: 'Remera', descripcion: null, categoria: null, precio: null, estado: 'BORRADOR',
         variantes: [{ id: 1, talle: 'M', color: 'Negro', stock: 2 }],
         fotos,
+        requisitosFaltantes: [],
       });
     }
     if (ruta === '/api/admin/productos/1/fotos') {

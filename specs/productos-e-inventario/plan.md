@@ -80,6 +80,12 @@ src/
 - **Concurrencia:** dos hilos ajustan e ingresan sobre la misma variante a la vez. Al final, el stock y el historial deben ser coherentes y nunca negativos.
 - **Frontend** (Vitest): los formularios y la presentación de los errores del backend.
 
+## Publicación
+
+`RequisitosPublicacion` es la única definición de lo que necesita una prenda para publicarse. Se usa en tres lugares: al publicar (`422` con la lista `errores`), en el detalle de la prenda (`requisitosFaltantes`, para avisar antes de intentar publicar) y para proteger las prendas publicadas.
+
+Las operaciones que pueden dejar incompleta una prenda publicada (modificar sus datos, agregar o eliminar una variante, eliminar una foto) siguen los mismos pasos dentro de su transacción: bloquean la fila de la prenda (`SELECT ... FOR UPDATE`), aplican el cambio y vuelven a calcular los requisitos. Si falta algo, responden `409` y la transacción deshace el cambio. Se descartó controlar cada caso por separado porque repetiría la regla en varios lugares. El bloqueo evita que una publicación se cruce con, por ejemplo, la eliminación de la última foto de un color (`ConcurrenciaPublicacionTest`). Renombrar un color y cargar fotos no necesitan el control: no pueden dejar incompleta una prenda.
+
 ## Riesgos
 
 - El bloqueo pesimista hace esperar a las operaciones simultáneas sobre una misma variante. Con un solo administrador y ventas manuales, la espera es mínima.

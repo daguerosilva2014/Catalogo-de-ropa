@@ -24,13 +24,15 @@ public class Variantes {
     private final ProductoRepository productos;
     private final OperacionesDeStock operacionesDeStock;
     private final FotoRepository fotos;
+    private final Publicacion publicacion;
 
     public Variantes(VarianteRepository variantes, ProductoRepository productos,
-            OperacionesDeStock operacionesDeStock, FotoRepository fotos) {
+            OperacionesDeStock operacionesDeStock, FotoRepository fotos, Publicacion publicacion) {
         this.variantes = variantes;
         this.productos = productos;
         this.operacionesDeStock = operacionesDeStock;
         this.fotos = fotos;
+        this.publicacion = publicacion;
     }
 
     @Transactional(readOnly = true)
@@ -41,7 +43,8 @@ public class Variantes {
     /** Crea la variante y registra su stock inicial en la misma transacción. */
     @Transactional
     public Variante crear(Long productoId, Talle talle, String color, int stockInicial) {
-        Producto producto = buscarProducto(productoId);
+        // En una prenda publicada, el color de la variante nueva ya debe tener fotos.
+        Producto producto = publicacion.bloquear(productoId);
         List<Variante> existentes = variantes.findByProducto(producto);
         // Si la prenda ya tiene ese color (en otra variante o en una foto) escrito con otras mayúsculas, se usa
         // la forma existente: así "negro" y "Negro" se muestran agrupados como un único color.
@@ -63,6 +66,7 @@ public class Variantes {
             // Dos altas simultáneas de la misma variante: el índice único de la base rechaza la segunda.
             throw new ConflictoException(duplicada);
         }
+        publicacion.verificarQueSigueCompleta(producto);
         operacionesDeStock.registrarCargaInicial(variante, stockInicial);
         return variante;
     }
@@ -71,17 +75,22 @@ public class Variantes {
     public void eliminar(Long varianteId) {
         Variante variante = variantes.findById(varianteId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("La variante no existe."));
+        // Una prenda publicada no puede quedarse sin variantes.
+        Producto producto = publicacion.bloquear(variante.getProducto().getId());
         if (operacionesDeStock.tieneMovimientos(variante)) {
             throw new ConflictoException("No se puede eliminar la variante " + variante.getColor() + " talle "
                     + variante.getTalle() + " porque tiene movimientos de stock. Si no la vas a vender más, "
                     + "ajustá su stock a 0.");
         }
         variantes.delete(variante);
+        publicacion.verificarQueSigueCompleta(producto);
     }
 
     /**
      * Cambia el nombre de un color en todas las variantes y fotos de la prenda (por ejemplo, para corregir un
      * error). El color puede existir solo en fotos, si se cargaron antes que sus variantes.
+     *
+     * <p>No puede dejar incompleta una prenda publicada: las variantes y las fotos del color cambian juntas.
      */
     @Transactional
     public void renombrarColor(Long productoId, String actual, String nuevo) {
