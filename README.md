@@ -1,6 +1,15 @@
 # Catálogo de ropa
 
-Base inicial del sistema. Todavía no incluye catálogo, ventas ni acceso al panel.
+Sistema para un emprendimiento de ropa: catálogo público, carrito con consultas por WhatsApp y panel privado para administrar productos, stock, ventas, devoluciones y avisos de reposición.
+
+## Estado
+
+Implementado:
+
+- **Acceso al panel:** cuenta única de administrador, inicio y cierre de sesión con cookies y CSRF, límite de intentos y recuperación de contraseña por correo.
+- **Productos e inventario:** categorías; prendas con precio común a sus variantes de talle y color; fotos por color; publicación con sus requisitos; stock inicial, ingresos, ajustes e historial de movimientos.
+
+Pendiente: catálogo público y carrito, ventas y devoluciones, avisos de reposición y despliegue (ver `docs/05 - Plan de desarrollo.md`).
 
 ## Requisitos
 
@@ -15,7 +24,7 @@ Desde la raíz del proyecto:
 1. Iniciar PostgreSQL: `docker compose up -d`.
 2. En otra terminal, ejecutar el backend: `cd backend && mvn spring-boot:run`.
 3. En otra terminal, instalar y ejecutar el frontend: `cd frontend && npm install && npm run dev`.
-4. Abrir la dirección que muestra Vite (normalmente http://localhost:5173). La página indica si puede comunicarse con el backend. El panel de administración está en http://localhost:5173/admin. La ruta http://localhost:8080/api/estado también permite comprobar el backend; no comprueba la conexión a PostgreSQL.
+4. Abrir la dirección que muestra Vite (normalmente http://localhost:5173). La página principal es el catálogo público; si no puede comunicarse con el backend, lo informa. El panel de administración está en http://localhost:5173/admin. La ruta http://localhost:8080/api/estado también permite comprobar el backend; no comprueba la conexión a PostgreSQL.
 
 Al iniciar, el backend aplica automáticamente las migraciones de `backend/src/main/resources/db/migration` (Flyway). Una migración ya aplicada no se modifica: los cambios de esquema se agregan como un archivo nuevo.
 

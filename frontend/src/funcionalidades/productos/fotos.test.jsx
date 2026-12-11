@@ -8,7 +8,7 @@ function json(status, cuerpo) {
 }
 
 /** Backend falso de una prenda (id 1) con una variante negra. Responde con el error indicado al cargar. */
-function backendFalso({ fotosIniciales = [], errorAlCargar = null } = {}) {
+function backendFalso({ fotosIniciales = [], errorAlCargar = null, errorAlEliminar = null } = {}) {
   let fotos = [...fotosIniciales];
   let siguienteId = 100;
 
@@ -34,6 +34,7 @@ function backendFalso({ fotosIniciales = [], errorAlCargar = null } = {}) {
       return json(201, nueva);
     }
     if (ruta.startsWith('/api/admin/fotos/') && metodo === 'DELETE') {
+      if (errorAlEliminar) return json(409, { detail: errorAlEliminar });
       const id = Number(ruta.split('/').pop());
       fotos = fotos.filter((f) => f.id !== id);
       return new Response(null, { status: 204 });
@@ -122,5 +123,22 @@ describe('fotos de una prenda', () => {
 
     await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(1));
     expect(screen.getByRole('img')).toHaveAttribute('src', '/imagenes/b.jpg');
+  });
+
+  it('si no se puede eliminar, muestra el motivo debajo de las fotos del color y la foto sigue', async () => {
+    const motivo = 'No se puede hacer este cambio porque la prenda está publicada y quedaría incompleta.';
+    vi.stubGlobal('fetch', backendFalso({
+      fotosIniciales: [{ id: 5, color: 'Negro', url: '/imagenes/a.jpg' }],
+      errorAlEliminar: motivo,
+    }));
+    mostrar();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar foto 1 de color negro' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(motivo);
+    expect(screen.getByRole('img', { name: 'Foto 1 de color Negro' })).toBeInTheDocument();
+    // El mensaje no queda dentro de la miniatura.
+    expect(within(screen.getByRole('list', { name: 'Fotos de color Negro' })).queryByRole('alert')).toBeNull();
   });
 });

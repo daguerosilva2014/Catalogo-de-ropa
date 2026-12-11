@@ -19,6 +19,9 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     boolean existsByCategoria(Categoria categoria);
 
+    @Query("select p from Producto p left join fetch p.categoria where p.estado = :estado order by p.id desc")
+    List<Producto> findByEstadoConCategoria(EstadoPublicacion estado);
+
     /**
      * Lee la prenda bloqueando su fila (SELECT ... FOR UPDATE) hasta que termine la transacción. Lo usan las
      * operaciones que pueden cambiar si la prenda cumple los requisitos de publicación, para que no se

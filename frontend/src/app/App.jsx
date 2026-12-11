@@ -1,5 +1,8 @@
 import { BrowserRouter, Outlet, Route, Routes } from 'react-router';
-import { EstadoServidor } from './EstadoServidor.jsx';
+import { DisenioPublico } from '../publico/DisenioPublico.jsx';
+import { PantallaCatalogo } from '../funcionalidades/catalogo/PantallaCatalogo.jsx';
+import { PantallaProductoPublico } from '../funcionalidades/catalogo/PantallaProductoPublico.jsx';
+import { PantallaCarrito } from '../funcionalidades/carrito/PantallaCarrito.jsx';
 import { SesionProvider } from '../funcionalidades/acceso/SesionContext.jsx';
 import { RutaProtegida } from '../funcionalidades/acceso/RutaProtegida.jsx';
 import { PantallaLogin } from '../funcionalidades/acceso/PantallaLogin.jsx';
@@ -24,7 +27,12 @@ export function App() {
 export function Rutas() {
   return (
     <Routes>
-      <Route path="/" element={<EstadoServidor />} />
+      {/* Páginas públicas: no necesitan sesión. */}
+      <Route path="/" element={<DisenioPublico />}>
+        <Route index element={<PantallaCatalogo />} />
+        <Route path="productos/:id" element={<PantallaProductoPublico />} />
+        <Route path="carrito" element={<PantallaCarrito />} />
+      </Route>
       {/* La sesión solo se consulta en las páginas del panel, no en las públicas. */}
       <Route path="/admin" element={<SesionProvider><Outlet /></SesionProvider>}>
         <Route path="login" element={<PantallaLogin />} />

@@ -41,8 +41,10 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         Map<String, String> campos = new LinkedHashMap<>();
         for (FieldError error : e.getBindingResult().getFieldErrors()) {
-            // Si un campo tiene varios errores, alcanza con mostrar el primero.
-            campos.putIfAbsent(error.getField(), error.getDefaultMessage());
+            // Si un campo tiene varios errores, alcanza con mostrar el primero. Un valor que no se pudo convertir
+            // (por ejemplo, texto en un número o un talle inexistente) trae un mensaje técnico en inglés.
+            String mensaje = error.isBindingFailure() ? "El valor no es válido." : error.getDefaultMessage();
+            campos.putIfAbsent(error.getField(), mensaje);
         }
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
                 "Revisá los datos ingresados.");

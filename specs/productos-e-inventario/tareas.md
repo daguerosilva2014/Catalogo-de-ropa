@@ -9,4 +9,4 @@ Cada tarea deja el proyecto compilando y con sus pruebas pasando, e incluye su p
 - [x] 5. Stock: `OperacionesDeStock` con bloqueo pesimista, ingresos, ajustes, historial y prueba de concurrencia; pantalla; ADR 0003 (concurrencia del stock).
 - [x] 6. Fotos: `V6`, `AlmacenamientoLocal`, validación por contenido, compensación ante fallas y `/imagenes/**`; sección de fotos; ADR 0004 (almacenamiento de imágenes).
 - [x] 7. Publicación: publicar o despublicar con su validación y protección de las prendas publicadas (incluye rechazar cambios de datos generales que las dejen incompletas); controles en la pantalla.
-- [ ] 8. Verificación manual de punta a punta; actualizar README, `docs/03 - Dominio.md` (precio en la prenda) y `docs/04 - Arquitectura.md`.
+- [x] 8. Verificación manual de punta a punta; actualizar README, `docs/03 - Dominio.md` (precio en la prenda) y `docs/04 - Arquitectura.md`.

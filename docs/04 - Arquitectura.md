@@ -29,7 +29,12 @@ La arquitectura deberá permitir:
 | Correo | Proveedor pendiente | Enviar mensajes de recuperación de contraseña. |
 | Comunicación con clientes | WhatsApp | Permitir consultas y avisos enviados manualmente. |
 
-Las versiones concretas de Java, Spring Boot, React y las bibliotecas complementarias se definirán al preparar el proyecto.
+Versiones y bibliotecas elegidas al preparar el proyecto:
+
+* **Backend:** Java 21, Spring Boot 3.5 (web, seguridad, JPA, validación y correo), Flyway para las migraciones y Maven.  
+* **Frontend:** React 19 con Vite, React Router para la navegación y `fetch` para las solicitudes. Los estilos son CSS propio con variables, sin bibliotecas.  
+* **Pruebas:** JUnit, MockMvc y Testcontainers (PostgreSQL real en Docker) en el backend; Vitest y Testing Library en el frontend.  
+* **Desarrollo local:** Docker Compose con PostgreSQL y Mailpit, un servidor de correo de prueba.
 
 ## **4\. Vista general**
 
@@ -49,7 +54,7 @@ flowchart TD
 
 El frontend y el backend se comunicarán mediante HTTP y utilizarán JSON para el intercambio de datos de la API.
 
-React mostrará las imágenes a partir de las referencias recibidas desde el backend. Las fotos públicas se servirán desde la ubicación configurada para R2.
+React mostrará las imágenes a partir de las direcciones recibidas desde el backend. En producción, las fotos públicas se servirán desde la ubicación configurada para R2; en desarrollo, desde el propio backend (sección 11).
 
 ## **5\. Estilo arquitectónico**
 
@@ -67,41 +72,44 @@ La organización modular deberá facilitar que una funcionalidad pueda entenders
 
 ## **6\. Estructura general del proyecto**
 
-La estructura inicial propuesta es:
+La estructura del repositorio es:
 
 ```
-emprendimiento-ropa/
+catalogoRopa/
 ├── docs/
-│   ├── 01-vision.md
-│   ├── 02-requisitos-y-reglas-de-negocio.md
-│   ├── 03-dominio.md
-│   └── 04-arquitectura.md
+│   ├── 01 - Visión y alcance del proyecto.md
+│   ├── 02 - Requisitos y reglas de negocio.md
+│   ├── 03 - Dominio.md
+│   ├── 04 - Arquitectura.md
+│   ├── 05 - Plan de desarrollo.md
+│   └── adr/
 ├── specs/
 ├── backend/
-└── frontend/
+├── frontend/
+└── compose.yaml
 ```
 
-* **`docs/`:** documentación general y decisiones del proyecto.  
+* **`docs/`:** documentación general y decisiones del proyecto. Las decisiones de arquitectura aprobadas se registran en `docs/adr/`.  
 * **`specs/`:** especificaciones y planes de implementación de cada funcionalidad.  
 * **`backend/`:** aplicación Spring Boot.  
-* **`frontend/`:** aplicación React.
-
-Esta estructura podrá ajustarse durante la preparación del repositorio si aparece una necesidad concreta.
+* **`frontend/`:** aplicación React.  
+* **`compose.yaml`:** servicios para el desarrollo local (PostgreSQL y Mailpit).
 
 ## **7\. Backend**
 
 ### **7.1. Organización por funcionalidades**
 
-La estructura inicial del backend será similar a:
+La estructura del backend es:
 
 ```
 backend/
-└── src/main/java/com/emprendimiento/
-    ├── catalogo/
-    ├── inventario/
-    ├── ventas/
-    ├── avisos/
-    └── seguridad/
+└── src/main/java/com/catalogoropa/
+    ├── catalogo/      (implementado)
+    ├── inventario/    (implementado)
+    ├── seguridad/     (implementado)
+    ├── comun/         errores comunes de la API
+    ├── ventas/        (pendiente)
+    └── avisos/        (pendiente)
 ```
 
 Cada módulo agrupará el código relacionado con su funcionalidad. Dentro de cada uno se separarán las responsabilidades que hagan falta, como exposición HTTP, operaciones de aplicación y persistencia.
@@ -124,7 +132,7 @@ Los módulos colaborarán mediante operaciones definidas en el propio backend.
 
 Por ejemplo, al confirmar una venta, el módulo de ventas necesitará comprobar y descontar unidades mediante las capacidades del módulo de inventario.
 
-No habrá llamadas HTTP entre módulos de la misma aplicación. La forma concreta de exponer sus operaciones internas se definirá durante la implementación.
+No habrá llamadas HTTP entre módulos de la misma aplicación. Cada módulo expone sus operaciones como clases de Spring que los demás usan directamente. Por ejemplo, todos los cambios de stock pasan por `OperacionesDeStock` (inventario), que el catálogo usa al crear una variante con stock inicial y que reutilizarán las ventas y devoluciones.
 
 ### **7.4. API REST**
 
@@ -136,9 +144,15 @@ Spring Boot expondrá una API REST para que React pueda:
 * Autenticar al administrador.  
 * Ejecutar las operaciones privadas del panel.
 
-La API recibirá y devolverá datos en JSON cuando corresponda.
+La API recibirá y devolverá datos en JSON cuando corresponda. Las fotos se envían como `multipart/form-data`.
 
-Las rutas, formatos de petición y respuesta, códigos de error y demás detalles se definirán antes de implementar cada funcionalidad.
+Las operaciones del panel están bajo `/api/admin/` y requieren la sesión del administrador. Las rutas, formatos y códigos de error de cada funcionalidad se detallan en su plan técnico, en `specs/`.
+
+Los errores se responden en formato **ProblemDetail** (RFC 9457), con mensajes en español que el frontend puede mostrar:
+
+* `detail`: el mensaje general.  
+* `campos`: el mensaje de cada campo inválido, en los errores de validación (`400`).  
+* `errores`: una lista de problemas, cuando hay varios (por ejemplo, los requisitos que le faltan a una prenda para publicarse, `422`).
 
 ## **8\. Frontend**
 
@@ -153,30 +167,29 @@ Las secciones privadas tendrán una navegación diferenciada y estarán disponib
 
 ### **8.2. Organización por funcionalidades**
 
-La estructura inicial propuesta es:
+La estructura actual es:
 
 ```
 frontend/
 └── src/
     ├── app/
     ├── funcionalidades/
-    │   ├── catalogo/
-    │   ├── carrito/
+    │   ├── acceso/
+    │   ├── categorias/
     │   ├── productos/
-    │   ├── inventario/
-    │   ├── ventas/
-    │   ├── avisos/
-    │   └── acceso/
-    ├── componentes/
-    └── servicios/
+    │   └── inventario/
+    ├── panel/
+    ├── servicios/
+    └── pruebas/
 ```
 
 * **`app/`:** inicio de la aplicación y navegación.  
-* **`funcionalidades/`:** pantallas y lógica agrupadas por área.  
-* **`componentes/`:** elementos reutilizables entre distintas funcionalidades.  
-* **`servicios/`:** configuración y utilidades compartidas para comunicarse con la API.
+* **`funcionalidades/`:** pantallas y lógica agrupadas por área. Se sumarán `catalogo/`, `carrito/`, `ventas/` y `avisos/` en las próximas etapas.  
+* **`panel/`:** diseño común del panel privado (encabezado, menú y cierre de sesión).  
+* **`servicios/`:** comunicación con la API (`api.js`: JSON o archivos, token CSRF y conversión de los errores).  
+* **`pruebas/`:** configuración de Vitest.
 
-La estructura podrá evolucionar según las necesidades reales del proyecto.
+Todavía no hay una carpeta de componentes compartidos: se creará cuando un componente se reutilice entre funcionalidades.
 
 ### **8.3. Pantallas principales**
 
@@ -218,7 +231,7 @@ PostgreSQL almacenará la información persistente necesaria, incluyendo:
 * Solicitudes de aviso.  
 * Datos necesarios para el acceso del administrador.
 
-El diseño de tablas y las migraciones se definirán antes de implementar las funcionalidades correspondientes.
+El esquema se crea y versiona con migraciones de **Flyway** (`backend/src/main/resources/db/migration`), y JPA se usa para acceder a los datos (ADR 0002). Una migración ya aplicada no se modifica: cada cambio se agrega como una migración nueva.
 
 ### **9.2. Transacciones**
 
@@ -232,7 +245,9 @@ El registro de una devolución y la reposición de sus unidades también deberá
 
 El backend y la base de datos deberán impedir que operaciones simultáneas de venta descuenten más unidades de las disponibles.
 
-El mecanismo concreto de control de concurrencia se elegirá y probará al implementar inventario y ventas.
+Cada operación de stock bloquea la fila de la variante (`SELECT ... FOR UPDATE`) hasta terminar su transacción, y la base rechaza un stock negativo como última protección (ADR 0003). Las operaciones que afecten varias variantes las bloquearán en orden de identificador para evitar bloqueos mutuos.
+
+Con el mismo mecanismo, las operaciones que pueden cambiar si una prenda cumple los requisitos de publicación bloquean la fila de la prenda, para que una publicación no se cruce con, por ejemplo, la eliminación de su última foto.
 
 ### **9.4. Historial**
 
@@ -256,7 +271,7 @@ La cookie de sesión se configurará con:
 * `Secure` en producción, para enviarla únicamente mediante HTTPS.  
 * Una política `SameSite` apropiada para el despliegue.
 
-Las operaciones que modifican datos tendrán protección contra **CSRF**. Se definirá cómo React obtendrá y enviará el token correspondiente según la configuración elegida.
+Las operaciones que modifican datos tienen protección contra **CSRF**: el backend entrega el token en la cookie legible `XSRF-TOKEN` y React lo devuelve en el header `X-XSRF-TOKEN` (ADR 0001).
 
 La cookie de sesión y el mecanismo empleado para comunicar el token CSRF cumplen funciones distintas.
 
@@ -274,7 +289,7 @@ Las contraseñas se almacenarán mediante un mecanismo seguro de hash. Las crede
 
 El backend aplicará límites a operaciones sensibles, como inicio de sesión, recuperación de contraseña y generación de consultas por WhatsApp.
 
-Los valores concretos y el mecanismo de control se definirán al implementar cada funcionalidad.
+Para el inicio de sesión y la recuperación de contraseña se usa un contador propio en memoria, válido mientras haya una sola instancia del backend (los valores están en `specs/acceso-panel/spec.md`). Los límites de las consultas por WhatsApp se definirán con el catálogo.
 
 ## **11\. Imágenes**
 
@@ -288,21 +303,21 @@ Las imágenes del catálogo serán públicas. Las operaciones de carga y adminis
 
 ### **11.2. Desarrollo local**
 
-Durante el desarrollo se podrá utilizar almacenamiento local para trabajar sin depender permanentemente de R2.
+En desarrollo, las fotos se guardan en una carpeta local (`backend/imagenes`, configurable con `APP_IMAGENES_DIRECTORIO`) y el backend las publica en `/imagenes/`.
 
-La configuración del almacenamiento deberá poder cambiarse según el entorno.
+El almacenamiento se usa a través de la interfaz `AlmacenamientoImagenes`, así que para R2 alcanza con agregar otra implementación y cambiar la dirección base de las imágenes (`app.imagenes.url-base`). La decisión está registrada en el ADR 0004.
 
 ### **11.3. Validación y errores**
 
-Antes de aceptar un archivo, el backend deberá validar su tipo y tamaño según los límites que se definan.
+El backend acepta JPEG, PNG y WebP de hasta 5 MB. El tipo se comprueba por los primeros bytes del archivo, no por la extensión. El archivo se guarda con un nombre aleatorio generado por el sistema, nunca con el que envía el usuario.
 
-La carga a R2 y el guardado de la referencia en PostgreSQL ocurren en sistemas diferentes. Al especificar la funcionalidad se deberá definir cómo manejar los casos en que una de estas operaciones funciona y la otra falla.
+El archivo y su referencia en PostgreSQL están en sistemas diferentes, así que el orden evita referencias sin archivo: al cargar, primero se guarda el archivo y después la referencia (si la referencia falla, se borra el archivo); al eliminar, primero se borra la referencia y después el archivo. Si un archivo no se puede borrar, queda sin uso y se registra en los logs.
 
 Las copias de seguridad deberán contemplar también las imágenes, además de la base de datos.
 
 ## **12\. Correo de recuperación**
 
-El backend se integrará con un servicio externo para enviar enlaces de recuperación de contraseña. El proveedor y el mecanismo concreto de envío quedan pendientes.
+El backend envía los enlaces de recuperación de contraseña por SMTP. En desarrollo usa Mailpit, que muestra los correos sin enviarlos a internet. El proveedor de producción queda pendiente.
 
 El enlace tendrá una duración limitada y podrá utilizarse una sola vez.
 
@@ -336,7 +351,7 @@ Entre los casos que se deberán contemplar:
 | WhatsApp no está disponible. | El catálogo podrá seguir consultándose; no se registra una venta ni cambia el stock. |
 | La base de datos no está disponible. | Las operaciones que dependen de ella no podrán completarse y se informará el error sin confirmar cambios parciales. |
 
-El formato técnico uniforme de los errores de la API se definirá más adelante.
+Los errores de la API usan el formato ProblemDetail descrito en la sección 7.4.
 
 ## **15\. Despliegue por etapas**
 
@@ -396,16 +411,11 @@ La estrategia y las herramientas concretas se detallarán al preparar el proyect
 
 ## **17\. Decisiones pendientes**
 
-* Versiones concretas de Java, Spring Boot, React y demás dependencias.  
-* Bibliotecas del frontend para navegación, formularios, estilos y solicitudes HTTP.  
-* Proveedor y mecanismo de envío de correos.  
-* Diseño de la API y formato uniforme de errores.  
-* Herramienta de migraciones de base de datos.  
-* Mecanismo de control de concurrencia del stock.  
-* Tipo y tamaño máximo de las imágenes.  
-* Normalización de números de teléfono y límites de intentos.  
-* Frecuencia y ubicación de los respaldos, y procedimiento de restauración.  
-* Configuración concreta del proxy, cookies y CSRF en cada entorno.  
+* Proveedor de correo de producción.  
+* Implementación del almacenamiento de imágenes en R2.  
+* Normalización de números de teléfono y límites de intentos de las consultas por WhatsApp.  
+* Frecuencia y ubicación de los respaldos (base de datos e imágenes), y procedimiento de restauración.  
+* Configuración del proxy, las cookies y CSRF en los entornos publicados.  
 * Proveedor definitivo de producción.
 
 ## **18\. Relación con las especificaciones**

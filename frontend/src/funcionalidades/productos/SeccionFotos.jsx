@@ -18,34 +18,43 @@ export function SeccionFotos({ producto, onCambio }) {
       <h2 id="titulo-fotos">Fotos</h2>
       {grupos.length === 0 && <p>Todavía no tiene fotos.</p>}
       {grupos.map(({ color, fotos }) => (
-        <div key={color} className="grupo-color">
-          <h3>{color}</h3>
-          <ul className="galeria" aria-label={`Fotos de color ${color}`}>
-            {fotos.map((foto, indice) => (
-              <FotoCargada key={foto.id} foto={foto} descripcion={`Foto ${indice + 1} de color ${color}`}
-                onCambio={onCambio} />
-            ))}
-          </ul>
-        </div>
+        <GrupoFotos key={color} color={color} fotos={fotos} onCambio={onCambio} />
       ))}
       <FormularioFoto productoId={producto.id} colores={colores} onCargada={onCambio} />
     </section>
   );
 }
 
-function FotoCargada({ foto, descripcion, onCambio }) {
+// El error de una eliminación se muestra debajo de las fotos del color: dentro de la miniatura no entra.
+function GrupoFotos({ color, fotos, onCambio }) {
+  const [error, setError] = useState(null);
+
+  return (
+    <div className="grupo-color">
+      <h3>{color}</h3>
+      <ul className="galeria" aria-label={`Fotos de color ${color}`}>
+        {fotos.map((foto, indice) => (
+          <FotoCargada key={foto.id} foto={foto} descripcion={`Foto ${indice + 1} de color ${color}`}
+            onCambio={onCambio} onError={setError} />
+        ))}
+      </ul>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+
+function FotoCargada({ foto, descripcion, onCambio, onError }) {
   const [confirmando, setConfirmando] = useState(false);
   const [eliminando, setEliminando] = useState(false);
-  const [error, setError] = useState(null);
 
   async function confirmarEliminacion() {
     setEliminando(true);
-    setError(null);
+    onError(null);
     try {
       await eliminarFoto(foto.id);
       await onCambio();
     } catch (e) {
-      setError(e.message);
+      onError(e.message);
       setEliminando(false);
       setConfirmando(false);
     }
@@ -68,7 +77,6 @@ function FotoCargada({ foto, descripcion, onCambio }) {
           <button type="button" className="secundario" onClick={() => setConfirmando(false)}>Cancelar</button>
         </span>
       )}
-      {error && <p role="alert">{error}</p>}
     </li>
   );
 }

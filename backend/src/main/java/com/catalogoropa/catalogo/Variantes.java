@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class Variantes {
 
     // Primero por color y, dentro de cada color, en el orden de los talles (S, M, L, XL, XXL).
-    private static final Comparator<Variante> POR_COLOR_Y_TALLE = Comparator
+    static final Comparator<Variante> POR_COLOR_Y_TALLE = Comparator
             .comparing((Variante v) -> v.getColor().toLowerCase(Locale.ROOT))
             .thenComparing(Variante::getTalle);
 

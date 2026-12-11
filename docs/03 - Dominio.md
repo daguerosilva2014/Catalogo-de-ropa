@@ -1,7 +1,3 @@
-Perfecto. Los ítems de venta conservarán el **nombre de la prenda, talle, color y precio unitario registrados al momento de la venta**, aunque después se modifiquen los datos del catálogo.
-
-Con eso, te dejo el documento completo para copiar como **`docs/03-dominio.md`**.
-
 # **03 — Modelo de dominio**
 
 ## **1\. Propósito**
@@ -27,11 +23,14 @@ Sus datos generales son:
 * Nombre.  
 * Descripción.  
 * Categoría.  
+* Precio, común a todas sus variantes.  
 * Estado de publicación.  
 * Variantes.  
 * Fotos asociadas a sus colores.
 
 Un producto puede tener varias variantes de talle y color. Se considera agotado cuando ninguna de ellas tiene stock disponible.
+
+El precio pertenece al producto y no a cada variante: así todas sus variantes tienen siempre el mismo precio. Un cambio de precio se refleja en el catálogo, pero no modifica el precio registrado en las ventas anteriores.
 
 ### **Estado de publicación**
 
@@ -40,6 +39,8 @@ Un producto puede estar:
 * **En borrador:** se está preparando y todavía no aparece en el catálogo.  
 * **Publicado:** aparece en el catálogo, incluso si está agotado.  
 * **Despublicado:** deja de mostrarse en el catálogo, pero conserva sus datos e historial.
+
+Un producto en borrador puede estar incompleto. Para publicarlo debe tener nombre, descripción, categoría, precio, al menos una variante y al menos una foto por cada color de sus variantes. Mientras está publicado, no se permiten cambios que lo dejen sin alguno de esos datos.
 
 ## **4\. Talle**
 
@@ -51,7 +52,7 @@ El **talle** indica el tamaño de una prenda. En esta primera versión se utiliz
 
 El **color** identifica una opción de apariencia de un producto, por ejemplo negro o blanco.
 
-Cada color de un producto puede tener una o varias fotos. Esas fotos pueden utilizarse para mostrar las distintas variantes de ese producto en el mismo color.
+Cada color de un producto puede tener una o varias fotos. Esas fotos pueden utilizarse para mostrar las distintas variantes de ese producto en el mismo color. Las fotos se asocian al producto y al color, no a una variante, por lo que pueden cargarse antes de crear las variantes de ese color.
 
 Por ejemplo, las variantes «negro M» y «negro L» de una remera pueden compartir las fotos de la remera negra.
 
@@ -64,14 +65,13 @@ Cada variante tiene:
 * Producto.  
 * Talle.  
 * Color.  
-* Precio.  
 * Stock disponible.
 
-Las variantes de un mismo producto tienen el mismo precio en la primera versión y pueden tener cantidades de stock diferentes.
+Su precio es el del producto. Las variantes de un mismo producto pueden tener cantidades de stock diferentes.
 
 Ejemplo:
 
-| Producto | Color | Talle | Precio | Stock |
+| Producto | Color | Talle | Precio (del producto) | Stock |
 | ----- | ----- | ----- | ----- | ----- |
 | Remera básica | Negro | M | \$20.000 | 3 |
 | Remera básica | Negro | L | \$20.000 | 0 |
@@ -229,12 +229,12 @@ classDiagram
     class Producto {  
         nombre  
         descripcion  
+        precio  
         estadoPublicacion  
     }  
     class Variante {  
         talle  
         color  
-        precio  
         stockDisponible  
     }  
     class Foto {  
@@ -307,7 +307,7 @@ classDiagram
 
 1. Cada producto pertenece a una categoría.  
 2. Cada variante corresponde a un producto y a una combinación de talle y color.  
-3. Todas las variantes de un producto tienen el mismo precio; el stock se controla por variante.  
+3. El precio pertenece al producto, así que todas sus variantes tienen el mismo precio; el stock se controla por variante.  
 4. El stock no puede ser negativo.  
 5. Una venta sólo puede confirmarse si hay stock suficiente para todas sus variantes.  
 6. Una devolución no puede superar la cantidad vendida.  

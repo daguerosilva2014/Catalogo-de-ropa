@@ -11,6 +11,8 @@ public interface VarianteRepository extends JpaRepository<Variante, Long> {
 
     List<Variante> findByProducto(Producto producto);
 
+    List<Variante> findByProductoIn(List<Producto> productos);
+
     /**
      * Lee la variante bloqueando su fila (SELECT ... FOR UPDATE) hasta que termine la transacción.
      * Otra operación de stock sobre la misma variante espera, y luego lee el stock ya actualizado (ADR 0003).

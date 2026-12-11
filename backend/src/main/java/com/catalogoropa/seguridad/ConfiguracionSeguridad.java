@@ -41,8 +41,8 @@ public class ConfiguracionSeguridad {
         http
                 .authorizeHttpRequests(rutas -> rutas
                         .requestMatchers(HttpMethod.GET, "/api/estado", "/api/acceso/sesion").permitAll()
-                        // Las fotos se ven en el catálogo público.
-                        .requestMatchers(HttpMethod.GET, "/imagenes/**").permitAll()
+                        // El catálogo y sus fotos son públicos.
+                        .requestMatchers(HttpMethod.GET, "/api/catalogo/**", "/imagenes/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/acceso/login", "/api/acceso/logout",
                                 "/api/acceso/recuperacion", "/api/acceso/recuperacion/confirmar").permitAll()
                         .requestMatchers("/error").permitAll()
