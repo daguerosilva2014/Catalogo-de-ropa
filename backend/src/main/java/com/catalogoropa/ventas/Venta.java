@@ -41,6 +41,8 @@ public class Venta {
     @Column(nullable = false, updatable = false)
     private Instant creadaEn;
 
+    private Instant anuladaEn;
+
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL)
     @OrderBy("id")
     private List<ItemVenta> items = new ArrayList<>();
@@ -60,6 +62,16 @@ public class Venta {
     /** Copia el nombre, talle, color y precio actuales de la variante. Quien llama ya comprobó que tiene precio. */
     void agregarItem(Variante variante, int cantidad) {
         items.add(new ItemVenta(this, variante, cantidad));
+    }
+
+    /** Quien llama comprueba antes que no esté anulada y repone el stock que elija el administrador. */
+    void anular() {
+        this.estado = EstadoVenta.ANULADA;
+        this.anuladaEn = Instant.now();
+    }
+
+    public boolean estaAnulada() {
+        return estado == EstadoVenta.ANULADA;
     }
 
     /** Suma de los subtotales guardados: no depende del precio actual de las prendas. */
@@ -89,6 +101,10 @@ public class Venta {
 
     public Instant getCreadaEn() {
         return creadaEn;
+    }
+
+    public Instant getAnuladaEn() {
+        return anuladaEn;
     }
 
     public List<ItemVenta> getItems() {

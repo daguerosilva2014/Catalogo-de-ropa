@@ -310,6 +310,13 @@ a.boton:hover {
   background: var(--color-exito-fondo);
 }
 
+/* Venta anulada: sigue visible, pero se distingue de las confirmadas. */
+.etiqueta-anulada {
+  border-color: var(--color-error);
+  color: var(--color-error);
+  background: var(--color-error-fondo);
+}
+
 h3 {
   font-size: 1rem;
   margin: 0;

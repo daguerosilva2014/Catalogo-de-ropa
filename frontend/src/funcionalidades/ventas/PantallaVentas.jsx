@@ -73,7 +73,10 @@ export function PantallaVentas() {
               <tbody>
                 {datos.ventas.map((venta) => (
                   <tr key={venta.id}>
-                    <td><Link to={`/admin/ventas/${venta.id}`}>N.º {venta.id}</Link></td>
+                    <td>
+                      <Link to={`/admin/ventas/${venta.id}`}>N.º {venta.id}</Link>
+                      {venta.estado === 'ANULADA' && <> <span className="etiqueta etiqueta-anulada">Anulada</span></>}
+                    </td>
                     <td>{FECHA.format(new Date(venta.fecha))}</td>
                     <td>
                       {venta.compradorNombre}

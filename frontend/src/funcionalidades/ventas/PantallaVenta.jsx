@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { formatearPrecio } from '../productos/formato.js';
 import { NOMBRES_CANAL, obtenerVenta } from './ventasApi.js';
 import { FormularioDevolucion } from './FormularioDevolucion.jsx';
+import { FormularioAnulacion } from './FormularioAnulacion.jsx';
 
 const FECHA = new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -11,7 +12,8 @@ export function PantallaVenta() {
   const { id } = useParams();
   const [venta, setVenta] = useState(null);
   const [error, setError] = useState(null);
-  const [devolviendo, setDevolviendo] = useState(false);
+  // Formulario abierto: null, 'devolucion' o 'anulacion'.
+  const [formulario, setFormulario] = useState(null);
   const [confirmacion, setConfirmacion] = useState(null);
 
   useEffect(() => {
@@ -29,10 +31,15 @@ export function PantallaVenta() {
     };
   }, [id]);
 
-  function devolucionRegistrada(actualizada) {
+  function abrir(nombre) {
+    setFormulario(nombre);
+    setConfirmacion(null);
+  }
+
+  function terminar(actualizada, mensaje) {
     setVenta(actualizada);
-    setDevolviendo(false);
-    setConfirmacion('Devolución registrada. Las unidades volvieron al stock.');
+    setFormulario(null);
+    setConfirmacion(mensaje);
   }
 
   if (error) return <main><p role="alert">{error}</p></main>;
@@ -41,7 +48,17 @@ export function PantallaVenta() {
   return (
     <main>
       <p><Link to="/admin/ventas">← Volver a ventas</Link></p>
-      <h1>Venta n.º {venta.id}</h1>
+      <div className="encabezado-pantalla">
+        <h1>Venta n.º {venta.id}</h1>
+        {venta.estado === 'ANULADA' && <span className="etiqueta etiqueta-anulada">Anulada</span>}
+      </div>
+      {confirmacion && <p role="status" className="confirmacion">{confirmacion}</p>}
+      {venta.estado === 'ANULADA' && (
+        <p className="ayuda">
+          Anulada el {FECHA.format(new Date(venta.fechaAnulacion))}. Las unidades elegidas al anularla volvieron
+          al stock y figuran en el historial de cada prenda.
+        </p>
+      )}
       <dl>
         <dt>Fecha</dt>
         <dd>{FECHA.format(new Date(venta.fecha))}</dd>
@@ -82,7 +99,6 @@ export function PantallaVenta() {
 
       <section aria-labelledby="titulo-devoluciones">
         <h2 id="titulo-devoluciones">Devoluciones</h2>
-        {confirmacion && <p role="status" className="confirmacion">{confirmacion}</p>}
         {venta.devoluciones.length === 0 ? (
           <p>No hay devoluciones registradas.</p>
         ) : (
@@ -101,18 +117,32 @@ export function PantallaVenta() {
             ))}
           </ul>
         )}
-        {devolviendo ? (
-          <FormularioDevolucion venta={venta} onRegistrada={devolucionRegistrada}
-            onCancelar={() => setDevolviendo(false)} />
-        ) : venta.items.some((item) => item.disponiblesParaDevolver > 0) ? (
-          <button type="button" className="secundario"
-            onClick={() => { setDevolviendo(true); setConfirmacion(null); }}>
-            Registrar devolución
-          </button>
-        ) : (
-          <p className="ayuda">Ya se devolvieron todas las unidades vendidas.</p>
-        )}
       </section>
+
+      {venta.estado === 'CONFIRMADA' && (
+        <section aria-label="Acciones de la venta">
+          {formulario === 'devolucion' && (
+            <FormularioDevolucion venta={venta} onCancelar={() => setFormulario(null)}
+              onRegistrada={(v) => terminar(v, 'Devolución registrada. Las unidades volvieron al stock.')} />
+          )}
+          {formulario === 'anulacion' && (
+            <FormularioAnulacion venta={venta} onCancelar={() => setFormulario(null)}
+              onAnulada={(v) => terminar(v, 'Venta anulada.')} />
+          )}
+          {formulario === null && (
+            <div className="acciones">
+              {venta.items.some((item) => item.disponiblesParaDevolver > 0) ? (
+                <button type="button" className="secundario" onClick={() => abrir('devolucion')}>
+                  Registrar devolución
+                </button>
+              ) : (
+                <p className="ayuda">Ya se devolvieron todas las unidades vendidas.</p>
+              )}
+              <button type="button" className="secundario" onClick={() => abrir('anulacion')}>Anular venta</button>
+            </div>
+          )}
+        </section>
+      )}
     </main>
   );
 }

@@ -1,6 +1,7 @@
 package com.catalogoropa.ventas;
 
 import com.catalogoropa.catalogo.Variante;
+import com.catalogoropa.comun.ConflictoException;
 import com.catalogoropa.comun.RecursoNoEncontradoException;
 import com.catalogoropa.inventario.OperacionesDeStock;
 import com.catalogoropa.inventario.TipoMovimiento;
@@ -20,26 +21,24 @@ public class Devoluciones {
     public record ItemDevuelto(Long itemVentaId, int cantidad) {
     }
 
-    private final VentaRepository ventas;
+    private final Ventas ventas;
     private final DevolucionRepository devoluciones;
     private final OperacionesDeStock operacionesDeStock;
 
-    public Devoluciones(VentaRepository ventas, DevolucionRepository devoluciones,
-            OperacionesDeStock operacionesDeStock) {
+    public Devoluciones(Ventas ventas, DevolucionRepository devoluciones, OperacionesDeStock operacionesDeStock) {
         this.ventas = ventas;
         this.devoluciones = devoluciones;
         this.operacionesDeStock = operacionesDeStock;
     }
 
-    /**
-     * Bloquea la venta antes de leer lo ya devuelto (ampliación del ADR 0003): dos devoluciones simultáneas de
-     * la misma venta se ejecutan una después de la otra, y la segunda ve lo que registró la primera.
-     */
+    /** Bloquea la venta antes de leer lo ya devuelto: ver {@link Ventas#bloquearConDevoluciones}. */
     @Transactional
     public DetalleVenta registrar(Long ventaId, String motivo, List<ItemDevuelto> items) {
-        Venta venta = ventas.findByIdParaActualizar(ventaId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("La venta no existe."));
-        DetalleVenta detalle = new DetalleVenta(venta, devoluciones.findByVentaConItems(ventaId));
+        DetalleVenta detalle = ventas.bloquearConDevoluciones(ventaId);
+        Venta venta = detalle.venta();
+        if (venta.estaAnulada()) {
+            throw new ConflictoException("La venta está anulada: no admite devoluciones.");
+        }
         Map<Long, ItemVenta> itemsDeLaVenta = venta.getItems().stream()
                 .collect(Collectors.toMap(ItemVenta::getId, Function.identity()));
 
@@ -52,7 +51,8 @@ public class Devoluciones {
             int disponibles = detalle.disponiblesParaDevolver(item);
             if (devuelto.cantidad() > disponibles) {
                 problemas.add(descripcion(item) + ": se pueden devolver " + disponibles
-                        + (disponibles == 1 ? " unidad" : " unidades") + " y se indicaron " + devuelto.cantidad() + ".");
+                        + (disponibles == 1 ? " unidad" : " unidades") + " y se indicaron " + devuelto.cantidad()
+                        + ".");
             }
         }
         if (!problemas.isEmpty()) {

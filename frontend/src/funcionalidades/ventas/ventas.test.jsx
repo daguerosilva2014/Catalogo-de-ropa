@@ -13,10 +13,18 @@ const REMERA = {
 
 const VENTA = {
   id: 7, compradorNombre: 'Ana Pérez', compradorTelefono: '+5491123456789', canal: 'INSTAGRAM',
-  estado: 'CONFIRMADA', fecha: '2026-12-14T15:30:00Z', total: 40000,
+  estado: 'CONFIRMADA', fecha: '2026-12-14T15:30:00Z', fechaAnulacion: null, total: 40000,
   items: [{ id: 70, varianteId: 10, prenda: 'Remera', talle: 'M', color: 'Negro', cantidad: 2,
     precioUnitario: 20000, subtotal: 40000, devueltas: 0, disponiblesParaDevolver: 2 }],
   devoluciones: [],
+};
+
+const VENTA_ANULADA = {
+  ...VENTA,
+  id: 8,
+  estado: 'ANULADA',
+  fechaAnulacion: '2026-12-15T11:00:00Z',
+  items: [{ ...VENTA.items[0], disponiblesParaDevolver: 0 }],
 };
 
 const VENTA_CON_DEVOLUCION = {
@@ -44,9 +52,11 @@ function backendFalso(respuestaVenta = () => json(201, VENTA),
     if (ruta === '/api/admin/ventas' && metodo === 'POST') return respuestaVenta(cuerpo);
     if (ruta === '/api/admin/ventas/7') return json(200, VENTA);
     if (ruta === '/api/admin/ventas/7/devoluciones') return respuestaDevolucion(cuerpo);
+    if (ruta === '/api/admin/ventas/7/anulacion') return json(200, { ...VENTA_ANULADA, id: 7 });
+    if (ruta === '/api/admin/ventas/8') return json(200, VENTA_ANULADA);
     if (ruta.startsWith('/api/admin/ventas?')) {
       const buscar = new URL(ruta, 'http://local').searchParams.get('buscar');
-      const ventas = !buscar || 'ana pérez'.includes(buscar.toLowerCase()) ? [VENTA] : [];
+      const ventas = !buscar || 'ana pérez'.includes(buscar.toLowerCase()) ? [VENTA, VENTA_ANULADA] : [];
       return json(200, { ventas, pagina: 0, totalPaginas: ventas.length ? 1 : 0 });
     }
     return json(404, { detail: 'La venta no existe.' });
@@ -193,6 +203,34 @@ describe('detalle de una venta', () => {
     expect(devolucion.cuerpo).toEqual({ motivo: 'No le quedó bien', items: [{ itemVentaId: 70, cantidad: 1 }] });
   });
 
+  it('anula la venta con las unidades elegidas y ya no ofrece acciones', async () => {
+    const fetchFalso = backendFalso();
+    vi.stubGlobal('fetch', fetchFalso);
+    mostrar('/admin/ventas/7');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Anular venta' }));
+    // Se propone reponer todo lo que no se devolvió; acá se elige reponer 1 de 2.
+    const cantidad = screen.getByLabelText(/Unidades de Remera Negro M que vuelven al stock/);
+    expect(cantidad).toHaveValue(2);
+    fireEvent.change(cantidad, { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar anulación' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Venta anulada.');
+    expect(screen.getByText('Anulada')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Registrar devolución' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Anular venta' })).not.toBeInTheDocument();
+    const anulacion = fetchFalso.llamadas.find((l) => l.ruta.endsWith('/anulacion'));
+    expect(anulacion.cuerpo).toEqual({ items: [{ itemVentaId: 70, cantidadAReponer: 1 }] });
+  });
+
+  it('una venta anulada se muestra marcada y sin acciones', async () => {
+    vi.stubGlobal('fetch', backendFalso());
+    mostrar('/admin/ventas/8');
+
+    expect(await screen.findByText('Anulada')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Anular venta' })).not.toBeInTheDocument();
+  });
+
   it('pide al menos una cantidad antes de enviar', async () => {
     const fetchFalso = backendFalso();
     vi.stubGlobal('fetch', fetchFalso);
@@ -239,6 +277,7 @@ describe('lista de ventas', () => {
     expect(fila).toHaveTextContent('Ana Pérez');
     expect(fila).toHaveTextContent('+5491123456789');
     expect(fila).toHaveTextContent('Instagram');
+    expect(screen.getAllByRole('row')[2]).toHaveTextContent('Anulada');
   });
 
   it('busca al enviar el texto e informa si no hay coincidencias', async () => {

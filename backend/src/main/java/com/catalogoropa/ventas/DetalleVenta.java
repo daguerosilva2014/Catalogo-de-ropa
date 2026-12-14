@@ -13,8 +13,13 @@ public record DetalleVenta(Venta venta, List<Devolucion> devoluciones) {
                 .sum();
     }
 
-    /** Unidades que todavía se pueden devolver de un ítem. */
-    public int disponiblesParaDevolver(ItemVenta item) {
+    /** Unidades vendidas que no se devolvieron: el máximo que se puede devolver o reponer al anular. */
+    public int sinDevolver(ItemVenta item) {
         return item.getCantidad() - devueltas(item);
+    }
+
+    /** Una venta anulada no admite devoluciones. */
+    public int disponiblesParaDevolver(ItemVenta item) {
+        return venta.estaAnulada() ? 0 : sinDevolver(item);
     }
 }

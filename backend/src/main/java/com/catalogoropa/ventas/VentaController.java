@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -34,10 +35,12 @@ public class VentaController {
 
     private final Ventas ventas;
     private final Devoluciones devoluciones;
+    private final Anulaciones anulaciones;
 
-    public VentaController(Ventas ventas, Devoluciones devoluciones) {
+    public VentaController(Ventas ventas, Devoluciones devoluciones, Anulaciones anulaciones) {
         this.ventas = ventas;
         this.devoluciones = devoluciones;
+        this.anulaciones = anulaciones;
     }
 
     public record SolicitudVenta(
@@ -81,6 +84,24 @@ public class VentaController {
             @NotNull @Min(1) @Max(100_000) Integer cantidad) {
     }
 
+    /** Los ítems que no se indican no reponen unidades; una lista vacía anula sin reponer nada. */
+    public record SolicitudAnulacion(
+            @NotNull @Size(max = 50) List<@NotNull @Valid ReposicionSolicitud> items) {
+
+        @AssertTrue(message = "Cada prenda puede aparecer una sola vez en la anulación.")
+        public boolean isSinItemsRepetidos() {
+            if (items == null) {
+                return true;
+            }
+            List<Long> ids = items.stream().filter(Objects::nonNull).map(ReposicionSolicitud::itemVentaId).toList();
+            return ids.stream().distinct().count() == ids.size();
+        }
+    }
+
+    public record ReposicionSolicitud(@NotNull Long itemVentaId,
+            @NotNull @PositiveOrZero @Max(100_000) Integer cantidadAReponer) {
+    }
+
     public record ItemRespuesta(Long id, Long varianteId, String prenda, Talle talle, String color, int cantidad,
             BigDecimal precioUnitario, BigDecimal subtotal, int devueltas, int disponiblesParaDevolver) {
         static ItemRespuesta de(ItemVenta item, DetalleVenta detalle) {
@@ -103,12 +124,12 @@ public class VentaController {
     }
 
     public record VentaRespuesta(Long id, String compradorNombre, String compradorTelefono, CanalVenta canal,
-            EstadoVenta estado, Instant fecha, BigDecimal total, List<ItemRespuesta> items,
+            EstadoVenta estado, Instant fecha, Instant fechaAnulacion, BigDecimal total, List<ItemRespuesta> items,
             List<DevolucionRespuesta> devoluciones) {
         static VentaRespuesta de(DetalleVenta detalle) {
             Venta venta = detalle.venta();
             return new VentaRespuesta(venta.getId(), venta.getCompradorNombre(), venta.getCompradorTelefono(),
-                    venta.getCanal(), venta.getEstado(), venta.getCreadaEn(), venta.getTotal(),
+                    venta.getCanal(), venta.getEstado(), venta.getCreadaEn(), venta.getAnuladaEn(), venta.getTotal(),
                     venta.getItems().stream().map(item -> ItemRespuesta.de(item, detalle)).toList(),
                     detalle.devoluciones().stream().map(DevolucionRespuesta::de).toList());
         }
@@ -152,6 +173,14 @@ public class VentaController {
                 .map(i -> new Devoluciones.ItemDevuelto(i.itemVentaId(), i.cantidad()))
                 .toList();
         return VentaRespuesta.de(devoluciones.registrar(id, motivo, items));
+    }
+
+    @PostMapping("/{id}/anulacion")
+    public VentaRespuesta anular(@PathVariable Long id, @Valid @RequestBody SolicitudAnulacion solicitud) {
+        List<Anulaciones.Reposicion> reposiciones = solicitud.items().stream()
+                .map(i -> new Anulaciones.Reposicion(i.itemVentaId(), i.cantidadAReponer()))
+                .toList();
+        return VentaRespuesta.de(anulaciones.anular(id, reposiciones));
     }
 
     @ExceptionHandler(OperacionRechazadaException.class)

@@ -26,3 +26,7 @@ export function obtenerVenta(id) {
 export function registrarDevolucion(ventaId, { motivo, items }) {
   return post(`${RUTA}/${ventaId}/devoluciones`, { motivo, items });
 }
+
+export function anularVenta(ventaId, items) {
+  return post(`${RUTA}/${ventaId}/anulacion`, { items });
+}

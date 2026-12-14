@@ -7,6 +7,7 @@ export const NOMBRES_MOVIMIENTO = {
   AJUSTE: 'Ajuste',
   VENTA: 'Venta',
   DEVOLUCION: 'Devolución',
+  ANULACION: 'Anulación de venta',
 };
 
 const FECHA = new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'short' });

@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Registro de ventas. Cada venta y el descuento de su stock se confirman juntos o no se confirman. */
@@ -69,6 +70,18 @@ public class Ventas {
     @Transactional(readOnly = true)
     public DetalleVenta buscar(Long id) {
         Venta venta = ventas.findByIdConItems(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("La venta no existe."));
+        return new DetalleVenta(venta, devoluciones.findByVentaConItems(id));
+    }
+
+    /**
+     * Bloquea la venta (SELECT ... FOR UPDATE) y recién después lee sus devoluciones, dentro de la transacción de
+     * quien llama (ampliación del ADR 0003). Así dos devoluciones o anulaciones de la misma venta se ejecutan una
+     * después de la otra, y la segunda ve lo que registró la primera.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DetalleVenta bloquearConDevoluciones(Long id) {
+        Venta venta = ventas.findByIdParaActualizar(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("La venta no existe."));
         return new DetalleVenta(venta, devoluciones.findByVentaConItems(id));
     }

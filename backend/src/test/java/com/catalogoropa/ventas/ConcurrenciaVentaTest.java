@@ -9,6 +9,7 @@ import com.catalogoropa.catalogo.Talle;
 import com.catalogoropa.catalogo.Variante;
 import com.catalogoropa.catalogo.VarianteRepository;
 import com.catalogoropa.catalogo.Variantes;
+import com.catalogoropa.comun.ConflictoException;
 import com.catalogoropa.comun.Telefono;
 import com.catalogoropa.inventario.MovimientoStockRepository;
 import java.math.BigDecimal;
@@ -61,6 +62,9 @@ class ConcurrenciaVentaTest {
 
     @Autowired
     private DevolucionRepository devoluciones;
+
+    @Autowired
+    private Anulaciones registroDeAnulaciones;
 
     private Producto remera;
 
@@ -134,11 +138,42 @@ class ConcurrenciaVentaTest {
         assertThat(variantes.findById(negro.getId()).orElseThrow().getStock()).isEqualTo(3);
     }
 
+    @Test
+    void devolucionesYAnulacionesSimultaneasNoReponenMasDeLoVendido() throws Exception {
+        Variante negro = altaDeVariantes.crear(remera.getId(), Talle.M, "Negro", 3);
+        Venta venta = registroDeVentas.confirmar("Ana", TELEFONO, CanalVenta.WHATSAPP,
+                List.of(new Ventas.ItemSolicitado(negro.getId(), 1)));
+        Long itemId = venta.getItems().get(0).getId();
+
+        List<Callable<Boolean>> tareas = new ArrayList<>();
+        for (int i = 0; i < VENTAS; i++) {
+            if (i % 2 == 0) {
+                tareas.add(() -> intentarDevolver(venta.getId(), itemId));
+            } else {
+                tareas.add(() -> intentarAnular(venta.getId(), itemId));
+            }
+        }
+        ejecutarALaVez(tareas);
+
+        // Se vendió una unidad: entre devoluciones y anulación, vuelve como máximo una.
+        assertThat(variantes.findById(negro.getId()).orElseThrow().getStock()).isEqualTo(3);
+    }
+
+    // Si ya se devolvió la unidad, la anulación pide reponer más de lo posible; si ya se anuló, se rechaza.
+    private boolean intentarAnular(Long ventaId, Long itemId) {
+        try {
+            registroDeAnulaciones.anular(ventaId, List.of(new Anulaciones.Reposicion(itemId, 1)));
+            return true;
+        } catch (OperacionRechazadaException | ConflictoException e) {
+            return false;
+        }
+    }
+
     private boolean intentarDevolver(Long ventaId, Long itemId) {
         try {
             registroDeDevoluciones.registrar(ventaId, null, List.of(new Devoluciones.ItemDevuelto(itemId, 1)));
             return true;
-        } catch (OperacionRechazadaException e) {
+        } catch (OperacionRechazadaException | ConflictoException e) {
             return false;
         }
     }
