@@ -44,14 +44,25 @@ export function PantallaCatalogo() {
   }
 
   const hayFiltros = FILTROS.some((nombre) => filtros[nombre]);
+  // La categoría se ve en la navegación; el resumen de «Filtros» cuenta solo los del formulario.
+  const filtrosDelFormulario = ['precioMin', 'precioMax', 'talle'].filter((nombre) => filtros[nombre]).length;
 
   return (
-    <main>
-      <h1>Catálogo</h1>
+    <main className="catalogo">
+      <h1 className="solo-lectores">Catálogo</h1>
       <NavegacionCategorias categorias={categorias} actual={filtros.categoria}
         onElegir={(id) => aplicar({ categoria: id })} />
-      {/* key: si los filtros cambian desde la URL (por ejemplo, con «atrás»), el formulario se reinicia. */}
-      <FormularioFiltros key={claveFiltros} filtros={filtros} onAplicar={aplicar} />
+      <div className="catalogo-barra">
+        {/* Plegados para que en el celular las prendas queden a la vista. */}
+        <details className="filtros">
+          <summary>Filtros{filtrosDelFormulario > 0 && ` (${filtrosDelFormulario})`}</summary>
+          {/* key: si los filtros cambian desde la URL (por ejemplo, con «atrás»), el formulario se reinicia. */}
+          <FormularioFiltros key={claveFiltros} filtros={filtros} onAplicar={aplicar} />
+        </details>
+        {productos?.length > 0 && (
+          <p className="catalogo-cantidad">{productos.length} {productos.length === 1 ? 'prenda' : 'prendas'}</p>
+        )}
+      </div>
 
       {error && <p role="alert">{error}</p>}
       {!error && productos === null && <p role="status">Cargando…</p>}
@@ -60,7 +71,7 @@ export function PantallaCatalogo() {
       )}
       {productos?.length > 0 && (
         <ul className="tarjetas" aria-label="Prendas">
-          {productos.map((producto) => <TarjetaProducto key={producto.id} producto={producto} />)}
+          {productos.map((producto, i) => <TarjetaProducto key={producto.id} producto={producto} orden={i} />)}
         </ul>
       )}
     </main>
@@ -104,7 +115,7 @@ function FormularioFiltros({ filtros, onAplicar }) {
   }
 
   return (
-    <form onSubmit={enviar} className="formulario-en-linea" aria-label="Filtros">
+    <form onSubmit={enviar} className="formulario-filtros" aria-label="Filtros">
       <div>
         <label htmlFor="filtro-precio-min">Precio desde</label>
         <input id="filtro-precio-min" type="number" min="0" step="any" inputMode="decimal"
@@ -131,17 +142,20 @@ function FormularioFiltros({ filtros, onAplicar }) {
   );
 }
 
-function TarjetaProducto({ producto }) {
+function TarjetaProducto({ producto, orden }) {
   return (
-    <li>
+    // --orden escalona la entrada de las primeras tarjetas (ver estilos.css).
+    <li style={{ '--orden': Math.min(orden, 8) }}>
       <Link to={`/productos/${producto.id}`} className="tarjeta">
-        {/* alt vacío: el nombre de la prenda ya está en el texto del enlace. */}
-        {producto.fotoUrl
-          ? <img src={producto.fotoUrl} alt="" loading="lazy" />
-          : <span className="tarjeta-sin-foto" aria-hidden="true">Sin foto</span>}
+        <span className="tarjeta-foto">
+          {/* alt vacío: el nombre de la prenda ya está en el texto del enlace. */}
+          {producto.fotoUrl
+            ? <img src={producto.fotoUrl} alt="" loading="lazy" />
+            : <span className="sin-foto" aria-hidden="true">Sin foto</span>}
+          {producto.sinStock && <span className="etiqueta-agotado">Sin stock</span>}
+        </span>
         <span className="tarjeta-nombre">{producto.nombre}</span>
         <span className="tarjeta-precio">{formatearPrecio(producto.precio)}</span>
-        {producto.sinStock && <span className="etiqueta">Sin stock</span>}
       </Link>
     </li>
   );

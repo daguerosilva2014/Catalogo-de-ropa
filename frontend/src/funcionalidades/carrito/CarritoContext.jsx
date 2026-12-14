@@ -33,6 +33,11 @@ export function CarritoProvider({ children }) {
     setItems((actuales) => actuales.map((i) => i.varianteId === varianteId ? { ...i, cantidad: valida } : i));
   }
 
+  /** Reemplaza el precio guardado por el vigente que informó el servidor. */
+  function actualizarPrecio(varianteId, precio) {
+    setItems((actuales) => actuales.map((i) => i.varianteId === varianteId ? { ...i, precio } : i));
+  }
+
   function quitar(varianteId) {
     setItems((actuales) => actuales.filter((i) => i.varianteId !== varianteId));
   }
@@ -45,7 +50,9 @@ export function CarritoProvider({ children }) {
   const total = items.reduce((suma, i) => suma + i.precio * i.cantidad, 0);
 
   return (
-    <CarritoContext.Provider value={{ items, unidades, total, agregar, cambiarCantidad, quitar, cantidadDe }}>
+    <CarritoContext.Provider value={{
+      items, unidades, total, agregar, cambiarCantidad, actualizarPrecio, quitar, cantidadDe,
+    }}>
       {children}
     </CarritoContext.Provider>
   );

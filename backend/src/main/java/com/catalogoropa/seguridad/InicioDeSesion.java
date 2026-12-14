@@ -3,6 +3,8 @@ package com.catalogoropa.seguridad;
 import static com.catalogoropa.seguridad.DatosDeRegistro.correoEnmascarado;
 import static com.catalogoropa.seguridad.DatosDeRegistro.sinCaracteresDeControl;
 
+import com.catalogoropa.comun.DemasiadosIntentosException;
+import com.catalogoropa.comun.LimitadorDeIntentos;
 import java.time.Clock;
 import java.time.Duration;
 import org.slf4j.Logger;

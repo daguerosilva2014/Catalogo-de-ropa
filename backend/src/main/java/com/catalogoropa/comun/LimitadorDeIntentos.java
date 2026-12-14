@@ -1,4 +1,4 @@
-package com.catalogoropa.seguridad;
+package com.catalogoropa.comun;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -66,7 +66,8 @@ public class LimitadorDeIntentos {
         fallos.remove(clave);
     }
 
-    void vaciar() {
+    /** Borra todos los registros; lo usan las pruebas para empezar sin límites. */
+    public void vaciar() {
         fallos.clear();
     }
 

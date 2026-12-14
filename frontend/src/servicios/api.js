@@ -4,7 +4,7 @@
 const COOKIE_CSRF = 'XSRF-TOKEN';
 
 export class ErrorApi extends Error {
-  constructor(status, mensaje, { errores = [], campos = {} } = {}) {
+  constructor(status, mensaje, { errores = [], campos = {}, problemas = [] } = {}) {
     super(mensaje);
     this.name = 'ErrorApi';
     // 0 significa que no hubo respuesta del servidor.
@@ -13,6 +13,8 @@ export class ErrorApi extends Error {
     this.errores = errores;
     // Mensaje de cada campo inválido: { nombre: 'Completá este dato.' }.
     this.campos = campos;
+    // Problemas de elementos puntuales (por ejemplo, prendas del carrito que cambiaron al consultar).
+    this.problemas = problemas;
   }
 }
 
@@ -60,7 +62,7 @@ async function solicitar(ruta, metodo, cuerpo) {
     throw new ErrorApi(
       respuesta.status,
       datos?.detail ?? 'Ocurrió un error inesperado. Volvé a intentarlo.',
-      { errores: datos?.errores ?? [], campos: datos?.campos ?? {} },
+      { errores: datos?.errores ?? [], campos: datos?.campos ?? {}, problemas: datos?.problemas ?? [] },
     );
   }
   return datos;

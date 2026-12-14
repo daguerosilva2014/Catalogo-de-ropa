@@ -1,4 +1,4 @@
-package com.catalogoropa.seguridad;
+package com.catalogoropa.comun;
 
 import java.time.Duration;
 

@@ -8,8 +8,9 @@ Implementado:
 
 - **Acceso al panel:** cuenta única de administrador, inicio y cierre de sesión con cookies y CSRF, límite de intentos y recuperación de contraseña por correo.
 - **Productos e inventario:** categorías; prendas con precio común a sus variantes de talle y color; fotos por color; publicación con sus requisitos; stock inicial, ingresos, ajustes e historial de movimientos.
+- **Catálogo público y carrito:** lista de prendas publicadas con categorías y filtros de precio y talle; detalle con fotos por color y disponibilidad de cada talle (sin revelar el stock); carrito que se conserva al recargar la página; consulta por WhatsApp que verifica stock y precios y abre el mensaje listo para enviar.
 
-Pendiente: catálogo público y carrito, ventas y devoluciones, avisos de reposición y despliegue (ver `docs/05 - Plan de desarrollo.md`).
+Pendiente: ventas y devoluciones, avisos de reposición y despliegue (ver `docs/05 - Plan de desarrollo.md`).
 
 ## Requisitos
 
@@ -33,6 +34,8 @@ Compose también inicia **Mailpit**, un servidor de correo falso para desarrollo
 Las fotos de las prendas se guardan en la carpeta `backend/imagenes` (se puede cambiar con la variable `APP_IMAGENES_DIRECTORIO`) y el backend las publica en `/imagenes/`. Esa carpeta no se incluye en Git.
 
 El proxy de Vite envía las peticiones `/api` y `/imagenes` al backend local. PostgreSQL escucha solo en la máquina local, en el puerto 5433 (para no chocar con otras instalaciones que usen el 5432). Los datos persisten en un volumen de Docker; `docker compose down` detiene los servicios sin borrar ese volumen.
+
+Para que funcionen las consultas del carrito, el backend necesita el número de WhatsApp del negocio en `APP_WHATSAPP_NUMERO`, solo con dígitos y el código de país (por ejemplo, `APP_WHATSAPP_NUMERO=5491123456789 mvn spring-boot:run`). Sin esa variable, el catálogo funciona y la consulta informa que no está disponible.
 
 Las credenciales incluidas en Compose son solo para desarrollo local. El backend permite configurar `DB_URL`, `DB_USER` y `DB_PASSWORD` por variables de entorno. En otros entornos se deben configurar credenciales adecuadas fuera del código.
 

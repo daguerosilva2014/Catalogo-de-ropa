@@ -32,7 +32,7 @@ La arquitectura deberá permitir:
 Versiones y bibliotecas elegidas al preparar el proyecto:
 
 * **Backend:** Java 21, Spring Boot 3.5 (web, seguridad, JPA, validación y correo), Flyway para las migraciones y Maven.  
-* **Frontend:** React 19 con Vite, React Router para la navegación y `fetch` para las solicitudes. Los estilos son CSS propio con variables, sin bibliotecas.  
+* **Frontend:** React 19 con Vite, React Router para la navegación y `fetch` para las solicitudes. Los estilos son CSS propio con variables, sin bibliotecas de componentes. Las páginas públicas tienen la identidad de la tienda (negros con detalles en blanco, Bricolage Grotesque e Instrument Sans, servidas desde la propia app con los paquetes `@fontsource-variable`); el panel conserva su estilo propio.  
 * **Pruebas:** JUnit, MockMvc y Testcontainers (PostgreSQL real en Docker) en el backend; Vitest y Testing Library en el frontend.  
 * **Desarrollo local:** Docker Compose con PostgreSQL y Mailpit, un servidor de correo de prueba.
 
@@ -107,7 +107,7 @@ backend/
     ├── catalogo/      (implementado)
     ├── inventario/    (implementado)
     ├── seguridad/     (implementado)
-    ├── comun/         errores comunes de la API
+    ├── comun/         errores comunes de la API y límite de intentos
     ├── ventas/        (pendiente)
     └── avisos/        (pendiente)
 ```
@@ -146,13 +146,14 @@ Spring Boot expondrá una API REST para que React pueda:
 
 La API recibirá y devolverá datos en JSON cuando corresponda. Las fotos se envían como `multipart/form-data`.
 
-Las operaciones del panel están bajo `/api/admin/` y requieren la sesión del administrador. Las rutas, formatos y códigos de error de cada funcionalidad se detallan en su plan técnico, en `specs/`.
+Las operaciones del panel están bajo `/api/admin/` y requieren la sesión del administrador. El catálogo público está bajo `/api/catalogo/` y no requiere sesión; su única operación que modifica algo del lado del servidor, la consulta del carrito (`POST /api/catalogo/consultas`), igual exige el token CSRF. Las rutas, formatos y códigos de error de cada funcionalidad se detallan en su plan técnico, en `specs/`.
 
 Los errores se responden en formato **ProblemDetail** (RFC 9457), con mensajes en español que el frontend puede mostrar:
 
 * `detail`: el mensaje general.  
 * `campos`: el mensaje de cada campo inválido, en los errores de validación (`400`).  
-* `errores`: una lista de problemas, cuando hay varios (por ejemplo, los requisitos que le faltan a una prenda para publicarse, `422`).
+* `errores`: una lista de problemas, cuando hay varios (por ejemplo, los requisitos que le faltan a una prenda para publicarse, `422`).  
+* `problemas`: los cambios que encontró la consulta del carrito en cada variante (no disponible, sin stock suficiente o precio cambiado), en el `409`.
 
 ## **8\. Frontend**
 
@@ -175,17 +176,21 @@ frontend/
     ├── app/
     ├── funcionalidades/
     │   ├── acceso/
+    │   ├── catalogo/
+    │   ├── carrito/
     │   ├── categorias/
     │   ├── productos/
     │   └── inventario/
     ├── panel/
+    ├── publico/
     ├── servicios/
     └── pruebas/
 ```
 
 * **`app/`:** inicio de la aplicación y navegación.  
-* **`funcionalidades/`:** pantallas y lógica agrupadas por área. Se sumarán `catalogo/`, `carrito/`, `ventas/` y `avisos/` en las próximas etapas.  
+* **`funcionalidades/`:** pantallas y lógica agrupadas por área. Se sumarán `ventas/` y `avisos/` en las próximas etapas.  
 * **`panel/`:** diseño común del panel privado (encabezado, menú y cierre de sesión).  
+* **`publico/`:** diseño común de las páginas públicas (nombre de la tienda y enlace al carrito).  
 * **`servicios/`:** comunicación con la API (`api.js`: JSON o archivos, token CSRF y conversión de los errores).  
 * **`pruebas/`:** configuración de Vitest.
 
@@ -214,9 +219,9 @@ Estas secciones no determinan todavía el diseño visual definitivo.
 
 ### **8.4. Carrito**
 
-React mantendrá el carrito mientras el cliente navegue por la aplicación. Por ahora no se persistirá al cerrar la página.
+React mantiene el carrito en un contexto (`CarritoContext`) y lo guarda en `sessionStorage`: se conserva al navegar y al recargar la página, pero no al cerrar la pestaña o el navegador. Guarda lo necesario para mostrarse sin consultar al servidor, incluido el precio que vio el cliente, y admite hasta 10 unidades por variante.
 
-El carrito no reserva ni descuenta stock. Antes de generar la consulta, React solicitará al backend la validación de las cantidades y los precios vigentes.
+El carrito no reserva ni descuenta stock. Al pedir la consulta, el backend verifica disponibilidad, stock y precios; si algo cambió, React marca cada ítem afectado y actualiza los precios para que el cliente los revise antes de volver a consultar.
 
 ## **9\. Persistencia y consistencia**
 
@@ -289,7 +294,7 @@ Las contraseñas se almacenarán mediante un mecanismo seguro de hash. Las crede
 
 El backend aplicará límites a operaciones sensibles, como inicio de sesión, recuperación de contraseña y generación de consultas por WhatsApp.
 
-Para el inicio de sesión y la recuperación de contraseña se usa un contador propio en memoria, válido mientras haya una sola instancia del backend (los valores están en `specs/acceso-panel/spec.md`). Los límites de las consultas por WhatsApp se definirán con el catálogo.
+Se usa un contador propio en memoria (`LimitadorDeIntentos`, en `comun`), válido mientras haya una sola instancia del backend. Los valores del inicio de sesión y la recuperación están en `specs/acceso-panel/spec.md`; las consultas por WhatsApp admiten 10 intentos cada 15 minutos por dirección IP, contando también los rechazados por stock o precio (`specs/catalogo-y-carrito/spec.md`). Al superar un límite, la API responde `429` con el header `Retry-After`.
 
 ## **11\. Imágenes**
 
@@ -335,6 +340,10 @@ No se integrará una API de envío automático de mensajes.
 El sistema no podrá confirmar que el usuario haya enviado un mensaje únicamente porque se abrió WhatsApp. Por eso, el administrador marcará los avisos como enviados manualmente.
 
 Los datos ingresados para preparar una consulta se utilizarán para generar el mensaje y no se conservarán como un historial de consultas.
+
+El backend arma el mensaje con los datos ya verificados y devuelve un enlace `https://wa.me/<número>?text=<mensaje>`, que React abre en la misma pestaña (en los celulares, abrir una ventana nueva después de esperar al servidor suele bloquearse). El número del negocio se configura con `APP_WHATSAPP_NUMERO` (solo dígitos, con el código de país). Si no está configurado, el catálogo funciona y la consulta responde `503`; si tiene un formato inválido, el backend no arranca.
+
+El teléfono del cliente se acepta en formato argentino y se normaliza como `+549` seguido de 10 dígitos (clase `Telefono`; las reglas están en la especificación del catálogo).
 
 ## **14\. Manejo de errores**
 
@@ -413,7 +422,6 @@ La estrategia y las herramientas concretas se detallarán al preparar el proyect
 
 * Proveedor de correo de producción.  
 * Implementación del almacenamiento de imágenes en R2.  
-* Normalización de números de teléfono y límites de intentos de las consultas por WhatsApp.  
 * Frecuencia y ubicación de los respaldos (base de datos e imágenes), y procedimiento de restauración.  
 * Configuración del proxy, las cookies y CSRF en los entornos publicados.  
 * Proveedor definitivo de producción.

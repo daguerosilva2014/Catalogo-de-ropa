@@ -90,6 +90,20 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
         return problema;
     }
 
+    /** Límites de intentos: login, recuperación de contraseña y consultas por WhatsApp. */
+    @ExceptionHandler(DemasiadosIntentosException.class)
+    ResponseEntity<ProblemDetail> demasiadosIntentos(DemasiadosIntentosException e) {
+        long segundos = Math.max(1, (e.getEspera().toMillis() + 999) / 1000);
+        long minutos = (segundos + 59) / 60;
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
+                "Se superó la cantidad de intentos. Volvé a intentar en " + minutos
+                        + (minutos == 1 ? " minuto." : " minutos."));
+        problema.setTitle("Demasiados intentos");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(segundos))
+                .body(problema);
+    }
+
     @ExceptionHandler(ConflictoException.class)
     ProblemDetail conflicto(ConflictoException e) {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());

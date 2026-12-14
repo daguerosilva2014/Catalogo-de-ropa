@@ -74,6 +74,20 @@ describe('detalle público de una prenda', () => {
     expect(talle).not.toBeChecked();
   });
 
+  it('las miniaturas marcan la foto que se está viendo', async () => {
+    mostrar(() => json(200, REMERA));
+
+    const segunda = await screen.findByRole('button', { name: 'Ver foto 2 de 2' });
+    expect(screen.getByRole('button', { name: 'Ver foto 1 de 2' })).toHaveAttribute('aria-current', 'true');
+
+    fireEvent.click(segunda);
+    expect(segunda).toHaveAttribute('aria-current', 'true');
+
+    // Un color con una sola foto no necesita miniaturas.
+    fireEvent.click(screen.getByRole('radio', { name: 'Blanco' }));
+    expect(screen.queryByRole('button', { name: /Ver foto/ })).not.toBeInTheDocument();
+  });
+
   it('marca la prenda agotada como sin stock', async () => {
     mostrar(() => json(200, {
       ...REMERA,

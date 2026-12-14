@@ -422,158 +422,555 @@ thead th {
   border: 1px solid var(--color-borde);
 }
 
-/* Catálogo público */
+/* ==========================================================================
+   Tienda pública (Indu Aguero)
+   Identidad propia: negros con detalles en blanco, Bricolage Grotesque para la marca, las categorías, los
+   nombres y los precios, e Instrument Sans para el texto. Se redefinen las variables dentro de .publico, así
+   los botones, campos y mensajes comunes toman estos colores sin cambiar el panel de administración.
+   ========================================================================== */
+
+.publico {
+  --color-fondo: #0f0f0f;
+  --color-superficie: #191919;
+  --color-texto: #f2f1ee;
+  --color-texto-suave: #a3a3a0;
+  --color-borde: #333332;
+  --color-primario: #f2f1ee;
+  --color-primario-hover: #ffffff;
+  --color-texto-sobre-primario: #0f0f0f;
+  --color-error: #ff9e94;
+  --color-error-fondo: #2b1715;
+  --color-exito: #b3dcbf;
+  --color-exito-fondo: #16241b;
+  --radio: 3px;
+  --fuente-marca: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --fuente-texto: 'Instrument Sans Variable', system-ui, sans-serif;
+  /* Curva y duraciones de las animaciones: arrancan rápido y frenan suave. */
+  --curva-salida: cubic-bezier(0.23, 1, 0.32, 1);
+  --duracion-corta: 150ms;
+  --duracion-media: 220ms;
+  /* Controles nativos (selects, barras de desplazamiento) en su versión oscura. */
+  color-scheme: dark;
+  min-height: 100vh;
+  font-family: var(--fuente-texto);
+  color: var(--color-texto);
+  background: var(--color-fondo);
+}
+
+/* Que el fondo negro también cubra el rebote del desplazamiento en el celular. */
+body:has(.publico) {
+  background: #0f0f0f;
+}
+
+.publico main {
+  max-width: 72rem;
+  padding: calc(var(--espacio) * 1.5) var(--espacio) calc(var(--espacio) * 4);
+}
+
+.publico h1,
+.publico h2 {
+  font-family: var(--fuente-marca);
+  font-weight: 300;
+  letter-spacing: 0.01em;
+}
+
+.publico a {
+  color: var(--color-texto);
+}
+
+.publico button.secundario {
+  color: var(--color-texto);
+  border-color: var(--color-borde);
+}
+
+.publico button:disabled {
+  cursor: not-allowed;
+  background: transparent;
+  color: var(--color-texto-suave);
+  border: 1px dashed var(--color-borde);
+}
+
+.publico .ayuda {
+  font-size: 0.875rem;
+}
+
+/* Encabezado: la marca a la izquierda, el carrito a la derecha. */
 .publico-encabezado {
-  background: var(--color-superficie);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgb(15 15 15 / 0.92);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--color-borde);
 }
 
 .publico-encabezado-contenido {
-  max-width: 56rem;
+  max-width: 72rem;
   margin: 0 auto;
-  padding: 0.75rem var(--espacio);
+  padding: 0.85rem var(--espacio);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--espacio);
 }
 
-.publico-titulo {
-  font-weight: 700;
-  font-size: 1.1rem;
-  color: var(--color-texto);
+/* La marca sigue al logo: trazo fino y mayúsculas espaciadas. */
+.publico .marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--fuente-texto);
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
   text-decoration: none;
 }
 
-/* Categorías: botones con forma de píldora; la elegida se marca con color y con aria-pressed. */
-.categorias {
-  list-style: none;
-  margin: 0 0 var(--espacio);
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+/* Solo el monograma «IA» del logo, en trazo blanco sobre fondo transparente. */
+.marca img {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
 }
 
-button.categoria {
-  background: var(--color-superficie);
-  color: var(--color-texto);
-  border: 1px solid var(--color-borde);
-  border-radius: 999px;
-  padding: 0.3rem 0.9rem;
+@media (max-width: 22rem) {
+  .marca span {
+    display: none;
+  }
+}
+
+.publico .enlace-carrito {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  text-decoration: none;
   font-weight: 500;
 }
 
-button.categoria:hover:not(:disabled) {
-  background: var(--color-fondo);
-}
-
-button.categoria-elegida,
-button.categoria-elegida:hover:not(:disabled) {
+.enlace-carrito-contador {
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.35rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
   background: var(--color-primario);
-  border-color: var(--color-primario);
   color: var(--color-texto-sobre-primario);
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
-/* Tarjetas de prendas: se acomodan en columnas según el ancho disponible. */
-.tarjetas {
+@media (max-width: 30rem) {
+  .enlace-carrito-texto {
+    display: none;
+  }
+}
+
+/* Categorías: el elemento protagonista. Tipografía grande; en el celular se desliza de costado. */
+.publico .categorias {
   list-style: none;
-  margin: calc(var(--espacio) * 1.5) 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: var(--espacio);
+  margin: 0 calc(var(--espacio) * -1) var(--espacio);
+  padding: 0 var(--espacio) 0.25rem;
+  display: flex;
+  gap: 0.2rem 1.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* El borde derecho se desvanece para indicar que hay más categorías al deslizar. */
+  mask-image: linear-gradient(to right, #000 85%, transparent);
 }
 
-.tarjeta {
+/* En pantallas anchas entran todas: pasan a la línea siguiente en lugar de deslizarse. */
+@media (min-width: 48rem) {
+  .publico .categorias {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    mask-image: none;
+  }
+}
+
+.publico button.categoria {
+  padding: 0.1rem 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--fuente-marca);
+  font-size: clamp(1.9rem, 6.5vw, 2.9rem);
+  /* Trazo fino y un poco de aire entre letras, como el logo. */
+  font-weight: 250;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--color-texto-suave);
+  opacity: 0.55;
+}
+
+.publico button.categoria:hover:not(:disabled) {
+  background: none;
+  opacity: 1;
+}
+
+/* La elegida se distingue por brillo y subrayado, además de aria-pressed. */
+.publico button.categoria-elegida,
+.publico button.categoria-elegida:hover:not(:disabled) {
+  background: none;
+  color: var(--color-texto);
+  opacity: 1;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+/* Barra con los filtros plegables y la cantidad de prendas. Los dos ocupan la misma fila de la grilla: el
+   botón «Filtros» a la izquierda y la cantidad a la derecha; al abrirse, el panel usa todo el ancho debajo. */
+.catalogo-barra {
   display: grid;
-  gap: 0.35rem;
-  align-content: start;
-  justify-items: start;
-  height: 100%;
-  padding: 0.5rem 0.5rem 0.75rem;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.filtros {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.filtros summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  list-style: none;
+}
+
+.filtros summary::-webkit-details-marker {
+  display: none;
+}
+
+.filtros summary::after {
+  content: '+';
+  font-weight: 400;
+}
+
+.filtros[open] summary::after {
+  content: '−';
+}
+
+.filtros summary:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+/* Panel de filtros. Celular: precios lado a lado, talle a lo ancho y los botones lado a lado.
+   Pantallas anchas: todo en una fila. */
+.publico .formulario-filtros {
+  max-width: none;
+  margin-top: 0.75rem;
+  padding: var(--espacio);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.75rem;
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
-  color: var(--color-texto);
-  text-decoration: none;
 }
 
-.tarjeta:hover .tarjeta-nombre {
-  text-decoration: underline;
+.formulario-filtros > div:has(select) {
+  grid-column: 1 / -1;
 }
 
-.tarjeta img,
-.tarjeta-sin-foto {
+@media (min-width: 48rem) {
+  .publico .formulario-filtros {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+  }
+
+  .formulario-filtros > div:has(select) {
+    grid-column: auto;
+  }
+}
+
+.publico .formulario-filtros label {
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--color-texto-suave);
+}
+
+/* Misma altura para campos y botones, así las etiquetas quedan alineadas; min-width: 0 evita que los campos
+   numéricos, que tienen un ancho mínimo propio, se salgan de su columna. */
+.publico .formulario-filtros input,
+.publico .formulario-filtros select,
+.publico .formulario-filtros button {
   width: 100%;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
-  border-radius: calc(var(--radio) - 2px);
+  min-width: 0;
+  height: 2.75rem;
+}
+
+.publico .formulario-filtros select {
+  padding-block: 0;
+}
+
+/* Los campos, con el fondo de la página, se distinguen del panel. */
+.publico .formulario-filtros input,
+.publico .formulario-filtros select {
   background: var(--color-fondo);
 }
 
-.tarjeta-sin-foto {
-  display: grid;
-  place-items: center;
-  color: var(--color-texto-suave);
-  font-size: 0.9rem;
+.publico .formulario-filtros button {
+  justify-self: stretch;
+  padding-block: 0;
+  white-space: nowrap;
 }
 
-.tarjeta-nombre {
-  font-weight: 600;
-}
-
-.tarjeta-precio {
-  color: var(--color-texto-suave);
-}
-
-/* Detalle de una prenda: fotos y datos en dos columnas; en pantallas angostas, una debajo de la otra. */
-.detalle-producto {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  gap: calc(var(--espacio) * 1.5);
-  align-items: start;
-}
-
-.detalle-fotos {
-  list-style: none;
+.publico .catalogo-cantidad {
+  grid-column: 2;
+  grid-row: 1;
   margin: 0;
+  padding: 0.35rem 0;
+  color: var(--color-texto-suave);
+}
+
+/* Tarjetas: la foto manda; sin bordes ni sombras. */
+.publico .tarjetas {
+  list-style: none;
+  margin: var(--espacio) 0 0;
   padding: 0;
   display: grid;
-  gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--espacio) * 1.75) var(--espacio);
 }
 
-.detalle-fotos img {
+@media (min-width: 48rem) {
+  .publico .tarjetas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 68rem) {
+  .publico .tarjetas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.publico .tarjeta {
+  display: grid;
+  gap: 0.3rem;
+  text-decoration: none;
+}
+
+.tarjeta-foto {
+  position: relative;
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.tarjeta-foto img,
+.publico .sin-foto {
   display: block;
   width: 100%;
   aspect-ratio: 3 / 4;
   object-fit: cover;
   border-radius: var(--radio);
-  background: var(--color-fondo);
+  background: var(--color-superficie);
+}
+
+.publico .sin-foto {
+  display: grid;
+  place-items: center;
+  color: var(--color-texto-suave);
+}
+
+.publico .tarjeta:hover .tarjeta-nombre {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.publico .tarjeta-nombre {
+  font-family: var(--fuente-marca);
+  font-size: 1.05rem;
+  font-weight: 350;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+
+.publico .tarjeta-precio {
+  color: var(--color-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Etiqueta de prenda agotada: blanca sobre la foto, con texto (no solo color). */
+.etiqueta-agotado {
+  display: inline-block;
+  justify-self: start;
+  margin: 0;
+  padding: 0.2rem 0.55rem;
+  background: var(--color-texto);
+  color: var(--color-fondo);
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: var(--radio);
+}
+
+.tarjeta-foto .etiqueta-agotado {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+}
+
+/* Detalle: galería y datos en dos columnas en pantallas anchas; una debajo de la otra en el celular. */
+.publico .volver {
+  margin: 0 0 var(--espacio);
+}
+
+.publico .volver a {
+  color: var(--color-texto-suave);
+  text-decoration: none;
+}
+
+.publico .volver a:hover {
+  color: var(--color-texto);
+}
+
+.detalle-producto {
+  display: grid;
+  gap: calc(var(--espacio) * 1.5);
+  align-items: start;
+}
+
+@media (min-width: 52rem) {
+  .detalle-producto {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: calc(var(--espacio) * 3);
+  }
+
+  .detalle-informacion {
+    position: sticky;
+    top: 5rem;
+  }
+
+  /* Que la foto entera entre en la pantalla junto al encabezado. */
+  .galeria-pista img {
+    max-height: calc(100vh - 13rem);
+  }
+}
+
+.galeria-producto {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+/* Tira de fotos: cada una ocupa todo el ancho y el desplazamiento se detiene en cada foto. */
+.galeria-pista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--radio);
+}
+
+.galeria-pista::-webkit-scrollbar {
+  display: none;
+}
+
+.galeria-pista:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 3px;
+}
+
+.galeria-pista li {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+}
+
+.galeria-pista img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: var(--color-superficie);
+}
+
+.galeria-miniaturas {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.publico button.galeria-miniatura {
+  width: 3.5rem;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radio);
+  opacity: 0.5;
+}
+
+.publico button.galeria-miniatura:hover:not(:disabled) {
+  background: none;
+  opacity: 0.85;
+}
+
+.publico button.galeria-miniatura[aria-current='true'] {
+  border-color: var(--color-texto);
+  opacity: 1;
+}
+
+.galeria-miniatura img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: calc(var(--radio) - 1px);
 }
 
 .detalle-informacion {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
   justify-items: start;
 }
 
-.detalle-informacion h1,
 .detalle-informacion p {
   margin: 0;
 }
 
-.detalle-categoria,
-.detalle-precio {
+.detalle-categoria {
   color: var(--color-texto-suave);
 }
 
-.detalle-precio {
-  font-size: 1.25rem;
-  font-weight: 600;
+.publico .detalle-nombre {
+  margin: -0.5rem 0 0;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 250;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
 }
 
-/* Opciones de color y talle: radios nativos (accesibles con teclado) dentro de una caja clickeable. */
+.detalle-precio {
+  font-family: var(--fuente-marca);
+  font-size: 1.5rem;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.detalle-descripcion {
+  width: 100%;
+  max-width: 34rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-borde);
+  color: var(--color-texto-suave);
+  line-height: 1.6;
+}
+
+/* Opciones de color y talle: botones con el radio oculto, accesibles con teclado y lector de pantalla. */
 .opciones {
   border: 0;
   margin: 0;
@@ -588,47 +985,92 @@ button.categoria-elegida:hover:not(:disabled) {
   margin-bottom: 0.5rem;
 }
 
+.opcion-radio {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
 .opcion {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.75rem;
-  background: var(--color-superficie);
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
   font-weight: 500;
   cursor: pointer;
 }
 
-.opcion input {
-  margin: 0;
-  accent-color: var(--color-primario);
+.opcion:hover {
+  border-color: var(--color-texto-suave);
 }
 
-.opcion:has(input:checked) {
+.opcion:has(.opcion-radio:checked) {
+  background: var(--color-primario);
   border-color: var(--color-primario);
-  box-shadow: inset 0 0 0 1px var(--color-primario);
+  color: var(--color-texto-sobre-primario);
 }
 
-.opcion:has(input:disabled) {
+.opcion:has(.opcion-radio:focus-visible) {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+/* El talle, como la etiqueta cosida de una prenda: cuadrado y con la letra grande. */
+.opcion-talle {
+  flex-direction: column;
+  width: 3.75rem;
+  height: 3.75rem;
+  padding: 0;
+  gap: 0;
+}
+
+.opcion-talle-letra {
+  font-family: var(--fuente-marca);
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.opcion-nota {
+  font-size: 0.65rem;
+  line-height: 1.2;
+}
+
+.opcion:has(.opcion-radio:disabled) {
   border-style: dashed;
   color: var(--color-texto-suave);
   cursor: not-allowed;
 }
 
+.opcion:has(.opcion-radio:disabled) .opcion-talle-letra {
+  text-decoration: line-through;
+}
+
 .agregar-carrito {
   display: grid;
   gap: 0.5rem;
-  justify-items: start;
+  justify-items: stretch;
+  width: 100%;
+  max-width: 26rem;
 }
 
-/* Carrito: foto, datos y acciones; en pantallas angostas las acciones pasan debajo. */
+.agregar-carrito button {
+  min-height: 3rem;
+  justify-self: stretch;
+}
+
+/* Carrito */
 .carrito {
   list-style: none;
-  margin: 0;
+  margin: var(--espacio) 0 0;
   padding: 0;
   display: grid;
-  gap: var(--espacio);
+  border-top: 1px solid var(--color-borde);
 }
 
 .carrito-item {
@@ -636,28 +1078,32 @@ button.categoria-elegida:hover:not(:disabled) {
   grid-template-columns: 5rem 1fr;
   gap: 0.75rem var(--espacio);
   align-items: start;
-  padding: 0.75rem;
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  padding: var(--espacio) 0;
+  border-bottom: 1px solid var(--color-borde);
 }
 
 .carrito-item img,
-.carrito-item .tarjeta-sin-foto {
+.carrito-item .sin-foto {
   width: 100%;
   aspect-ratio: 3 / 4;
   object-fit: cover;
-  border-radius: calc(var(--radio) - 2px);
-  background: var(--color-fondo);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
 }
 
 .carrito-datos {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.2rem;
+  color: var(--color-texto-suave);
 }
 
-.carrito-datos a {
-  font-weight: 600;
+.publico .carrito-datos a {
+  font-family: var(--fuente-marca);
+  font-size: 1.1rem;
+  font-weight: 350;
+  letter-spacing: 0.02em;
+  color: var(--color-texto);
+  text-decoration: none;
 }
 
 .carrito-acciones {
@@ -666,6 +1112,10 @@ button.categoria-elegida:hover:not(:disabled) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem var(--espacio);
+}
+
+.carrito-acciones label {
+  font-weight: 500;
 }
 
 @media (min-width: 40rem) {
@@ -678,8 +1128,188 @@ button.categoria-elegida:hover:not(:disabled) {
   }
 }
 
+/* Avisos de la última consulta sobre un ítem: ocupan todo el ancho, debajo de sus datos. */
+.carrito-avisos {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.5rem 1.75rem;
+  color: var(--color-error);
+  background: var(--color-error-fondo);
+  border-left: 3px solid var(--color-error);
+  border-radius: var(--radio);
+}
+
+/* Cierre: total y formulario; en pantallas anchas, uno al lado del otro. */
+.carrito-cierre {
+  display: grid;
+  gap: calc(var(--espacio) * 2);
+  margin-top: calc(var(--espacio) * 1.5);
+}
+
+@media (min-width: 52rem) {
+  .carrito-cierre {
+    grid-template-columns: 1fr minmax(0, 26rem);
+    align-items: start;
+  }
+}
+
+.carrito-resumen {
+  display: grid;
+  gap: 0.5rem;
+}
+
 .carrito-total {
-  font-size: 1.15rem;
-  font-weight: 700;
-  margin: var(--espacio) 0 0.25rem;
+  margin: 0;
+  font-family: var(--fuente-marca);
+  font-size: 1.6rem;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+
+.publico .formulario-consulta {
+  padding: calc(var(--espacio) * 1.25);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.formulario-consulta h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.formulario-consulta button[type='submit'] {
+  justify-self: stretch;
+  min-height: 3rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .galeria-pista {
+    scroll-behavior: auto;
+  }
+}
+
+/* ==========================================================================
+   Animaciones de la tienda: suavizan los cambios sin demorar al cliente. Solo transform y opacity (no
+   recalculan el diseño de la página); con «reducir movimiento» se conservan los fundidos sin desplazamientos.
+   @starting-style define desde dónde arranca un elemento al aparecer; donde no se admite, aparece sin animar.
+   ========================================================================== */
+
+/* Cambios de color al pasar el mouse o al elegir: categorías, opciones, botones y miniaturas. */
+.publico button,
+.publico .opcion,
+.publico .filtros summary,
+.publico .volver a,
+.publico .enlace-carrito {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: var(--duracion-corta);
+  transition-timing-function: ease;
+}
+
+/* El subrayado de la categoría elegida aparece con un fundido en lugar de saltar. */
+.publico button.categoria {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-decoration-color: transparent;
+  transition-property: color, opacity, text-decoration-color;
+  transition-duration: var(--duracion-media);
+}
+
+.publico button.categoria-elegida,
+.publico button.categoria-elegida:hover:not(:disabled) {
+  text-decoration-color: currentColor;
+}
+
+/* Al presionar, el botón se hunde apenas: confirma el toque. */
+.publico button:active:not(:disabled),
+.publico .opcion:active:not(:has(:disabled)) {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+}
+
+/* Elementos que entran con un fundido y un desplazamiento corto. */
+.publico main,
+.publico .tarjetas > li,
+.filtros[open] .formulario-filtros,
+.publico [role='alert'],
+.publico [role='status'],
+.publico .carrito-avisos {
+  transition:
+    opacity var(--duracion-media) var(--curva-salida),
+    transform var(--duracion-media) var(--curva-salida);
+}
+
+/* Las prendas entran escalonadas al cargar o al cambiar los filtros (como mucho 8 pasos de 30 ms). */
+.publico .tarjetas > li {
+  transition-delay: calc(var(--orden, 0) * 30ms);
+}
+
+@starting-style {
+  /* Cada página, al navegar, y las prendas de la lista. */
+  .publico main {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  .publico .tarjetas > li {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  /* Filtros desplegados, confirmaciones, errores y avisos del carrito. */
+  .filtros[open] .formulario-filtros,
+  .publico [role='alert'],
+  .publico [role='status'],
+  .publico .carrito-avisos {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Al cambiar de color, las fotos nuevas aparecen con un fundido en lugar de reemplazarse de golpe. */
+.galeria-pista img {
+  transition: opacity var(--duracion-media) ease;
+}
+
+/* El contador del carrito «late» al agregar una prenda. */
+.enlace-carrito-contador {
+  transition:
+    transform var(--duracion-media) var(--curva-salida),
+    opacity var(--duracion-media) var(--curva-salida);
+}
+
+@starting-style {
+  .galeria-pista img {
+    opacity: 0;
+  }
+
+  .enlace-carrito-contador {
+    opacity: 0.4;
+    transform: scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sin desplazamientos, escalas ni escalonado: quedan los fundidos y los cambios de color. */
+  .publico .tarjetas > li {
+    transition-delay: 0ms;
+  }
+
+  .publico button:active:not(:disabled),
+  .publico .opcion:active:not(:has(:disabled)) {
+    transform: none;
+  }
+
+  @starting-style {
+    .publico main,
+    .publico .tarjetas > li,
+    .filtros[open] .formulario-filtros,
+    .publico [role='alert'],
+    .publico [role='status'],
+    .publico .carrito-avisos,
+    .enlace-carrito-contador {
+      transform: none;
+    }
+  }
 }

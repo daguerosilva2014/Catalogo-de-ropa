@@ -1,4 +1,4 @@
-package com.catalogoropa.seguridad;
+package com.catalogoropa.comun;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

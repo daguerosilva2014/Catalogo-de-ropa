@@ -43,6 +43,8 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.GET, "/api/estado", "/api/acceso/sesion").permitAll()
                         // El catálogo y sus fotos son públicos.
                         .requestMatchers(HttpMethod.GET, "/api/catalogo/**", "/imagenes/**").permitAll()
+                        // La consulta por WhatsApp del carrito también es pública (igual requiere el token CSRF).
+                        .requestMatchers(HttpMethod.POST, "/api/catalogo/consultas").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/acceso/login", "/api/acceso/logout",
                                 "/api/acceso/recuperacion", "/api/acceso/recuperacion/confirmar").permitAll()
                         .requestMatchers("/error").permitAll()
