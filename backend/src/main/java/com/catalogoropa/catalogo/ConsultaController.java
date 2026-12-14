@@ -1,6 +1,8 @@
 package com.catalogoropa.catalogo;
 
 import com.catalogoropa.catalogo.ConsultasWhatsapp.Item;
+import com.catalogoropa.comun.Telefono;
+import com.catalogoropa.comun.TelefonoArgentino;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;

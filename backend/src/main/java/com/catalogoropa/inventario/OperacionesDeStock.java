@@ -5,6 +5,8 @@ import com.catalogoropa.catalogo.Variante;
 import com.catalogoropa.catalogo.VarianteRepository;
 import com.catalogoropa.comun.ConflictoException;
 import com.catalogoropa.comun.RecursoNoEncontradoException;
+import java.util.Collection;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -71,6 +73,23 @@ public class OperacionesDeStock {
         variante.cambiarStock(cantidadFinal);
         return movimientos.save(new MovimientoStock(variante, TipoMovimiento.AJUSTE, cambio, cantidadFinal,
                 motivo.trim()));
+    }
+
+    /**
+     * Bloquea varias variantes en orden ascendente de id, para que dos operaciones que comparten variantes no
+     * queden esperándose mutuamente (ADR 0003). Los bloqueos duran hasta el final de la transacción de quien llama.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<Variante> bloquearEnOrden(Collection<Long> varianteIds) {
+        return varianteIds.stream().sorted().distinct().map(this::bloquear).toList();
+    }
+
+    /** Descuenta unidades vendidas de una variante ya bloqueada. Quien llama comprobó antes que alcanzan. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void descontarPorVenta(Variante variante, int cantidad, String motivo) {
+        int resultante = variante.getStock() - cantidad;
+        variante.cambiarStock(resultante);
+        movimientos.save(new MovimientoStock(variante, TipoMovimiento.VENTA, -cantidad, resultante, motivo));
     }
 
     /** Movimientos de todas las variantes de una prenda, del más reciente al más antiguo. */

@@ -1,6 +1,6 @@
 # Ventas y devoluciones
 
-**Estado:** borrador; hay decisiones pendientes.
+**Estado:** decisiones tomadas; el contrato de API y la persistencia se definen en el [plan técnico](plan.md).
 
 ## Alcance
 
@@ -35,10 +35,19 @@ El administrador puede anular una venta cargada por error y elige cuántas unida
 - Al anular una venta, el administrador elige las unidades que se reponen por variante; el stock aumenta en esas cantidades. No puede elegir más unidades que las vendidas menos las ya devueltas.
 - Si falla el registro o la reposición de una devolución, no queda una modificación parcial. Las operaciones privadas se rechazan sin autorización.
 
-## Decisiones pendientes
+## Decisiones
 
-- Validaciones concretas de cantidades, teléfono y líneas repetidas, y comportamiento si una variante deja de estar disponible en la administración.
-- Mecanismo de concurrencia para ventas y devoluciones simultáneas; contrato de API y persistencia.
+- **Teléfono del comprador:** obligatorio, con el mismo formato y normalización que las consultas del carrito (`+549` y 10 dígitos).
+- **Cantidades:** enteros de 1 en adelante, en ventas, devoluciones y anulaciones (en la anulación también se admite 0, para no reponer un ítem). El límite lo ponen el stock disponible o las unidades vendidas.
+- **Variante repetida:** una venta no puede incluir dos líneas de la misma variante; se rechaza con un error claro.
+- **Variantes vendibles:** cualquier variante existente, aunque su prenda esté en borrador o despublicada. Una variante con ventas tiene movimientos y por eso no se puede eliminar.
+- **Fecha de la venta:** el momento en que se confirma; no se cargan fechas pasadas.
+- **Confirmación en un paso:** el panel muestra un resumen con el total y, al confirmar, el backend registra la venta y descuenta el stock. No existen ventas en borrador.
+- **Anulación:** la reposición genera movimientos de un tipo nuevo, `ANULACION`. La venta anulada sigue visible, marcada como anulada, y no admite devoluciones ni otra anulación.
+- **Devolución:** al menos un ítem; motivo opcional de hasta 200 caracteres, que se copia a los movimientos de stock.
+- **Búsqueda de ventas:** lista paginada de la más reciente a la más antigua, con filtro por nombre o teléfono del comprador.
+
+- **Operaciones simultáneas:** las ventas bloquean sus variantes según el ADR 0003. Las devoluciones y anulaciones bloquean además la venta, para que dos operaciones sobre ella (por ejemplo, un doble envío desde el panel) no superen las unidades vendidas.
 
 ## Fuentes
 

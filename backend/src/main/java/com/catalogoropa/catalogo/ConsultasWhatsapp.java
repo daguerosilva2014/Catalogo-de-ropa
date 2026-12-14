@@ -2,6 +2,7 @@ package com.catalogoropa.catalogo;
 
 import com.catalogoropa.comun.DemasiadosIntentosException;
 import com.catalogoropa.comun.LimitadorDeIntentos;
+import com.catalogoropa.comun.Telefono;
 import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;

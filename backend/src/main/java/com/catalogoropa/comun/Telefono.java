@@ -1,4 +1,4 @@
-package com.catalogoropa.catalogo;
+package com.catalogoropa.comun;
 
 import java.util.Optional;
 import java.util.regex.Pattern;

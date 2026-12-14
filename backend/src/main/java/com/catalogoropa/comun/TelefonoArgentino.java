@@ -1,4 +1,4 @@
-package com.catalogoropa.catalogo;
+package com.catalogoropa.comun;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.ConstraintValidator;

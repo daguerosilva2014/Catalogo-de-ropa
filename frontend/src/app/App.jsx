@@ -12,6 +12,8 @@ import { PantallaCategorias } from '../funcionalidades/categorias/PantallaCatego
 import { PantallaProductos } from '../funcionalidades/productos/PantallaProductos.jsx';
 import { PantallaNuevoProducto } from '../funcionalidades/productos/PantallaNuevoProducto.jsx';
 import { PantallaProducto } from '../funcionalidades/productos/PantallaProducto.jsx';
+import { PantallaNuevaVenta } from '../funcionalidades/ventas/PantallaNuevaVenta.jsx';
+import { PantallaVenta } from '../funcionalidades/ventas/PantallaVenta.jsx';
 import { PantallaSolicitarRecuperacion } from '../funcionalidades/acceso/PantallaSolicitarRecuperacion.jsx';
 import { PantallaNuevaContrasena } from '../funcionalidades/acceso/PantallaNuevaContrasena.jsx';
 
@@ -43,6 +45,8 @@ export function Rutas() {
           <Route path="productos" element={<PantallaProductos />} />
           <Route path="productos/nueva" element={<PantallaNuevoProducto />} />
           <Route path="productos/:id" element={<PantallaProducto />} />
+          <Route path="ventas/nueva" element={<PantallaNuevaVenta />} />
+          <Route path="ventas/:id" element={<PantallaVenta />} />
         </Route>
       </Route>
       {/* Fuera de SesionProvider: no necesitan sesión, y al volver al acceso la sesión se consulta de nuevo
