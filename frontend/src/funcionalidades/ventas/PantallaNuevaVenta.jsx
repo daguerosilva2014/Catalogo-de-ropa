@@ -60,6 +60,7 @@ export function PantallaNuevaVenta() {
 
   return (
     <main>
+      <p><Link to="/admin/ventas">← Volver a ventas</Link></p>
       <h1>Nueva venta</h1>
 
       <section aria-labelledby="titulo-prendas">
@@ -145,7 +146,7 @@ export function PantallaNuevaVenta() {
           <button type="submit" disabled={enviando || lineas.length === 0}>
             {enviando ? 'Confirmando…' : 'Confirmar venta'}
           </button>
-          <Link to="/admin">Cancelar</Link>
+          <Link to="/admin/ventas">Cancelar</Link>
         </div>
       </form>
     </main>

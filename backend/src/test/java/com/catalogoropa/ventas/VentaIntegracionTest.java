@@ -2,6 +2,7 @@ package com.catalogoropa.ventas;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -23,6 +24,7 @@ import com.catalogoropa.inventario.MovimientoStockRepository;
 import com.catalogoropa.inventario.TipoMovimiento;
 import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +59,9 @@ class VentaIntegracionTest {
 
     @Autowired
     private VentaRepository ventas;
+
+    @Autowired
+    private Ventas registroDeVentas;
 
     private Producto remera;
     private Variante negroM;
@@ -209,6 +214,63 @@ class VentaIntegracionTest {
         mvc.perform(comoAdmin(get("/api/admin/ventas/999999")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("La venta no existe."));
+    }
+
+    @Test
+    void laListaMuestraLasVentasDeLaMasRecienteALaMasAntigua() throws Exception {
+        vender("Ana Pérez", "+5491123456789", 2);
+        vender("Bruno Díaz", "+5493512345678", 1);
+
+        mvc.perform(comoAdmin(get("/api/admin/ventas")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.totalPaginas").value(1))
+                .andExpect(jsonPath("$.ventas[*].compradorNombre").value(contains("Bruno Díaz", "Ana Pérez")))
+                .andExpect(jsonPath("$.ventas[1].compradorTelefono").value("+5491123456789"))
+                .andExpect(jsonPath("$.ventas[1].canal").value("PRESENCIAL"))
+                .andExpect(jsonPath("$.ventas[1].estado").value("CONFIRMADA"))
+                .andExpect(jsonPath("$.ventas[1].total").value(40000.00))
+                .andExpect(jsonPath("$.ventas[1].fecha").isString());
+    }
+
+    @Test
+    void laBusquedaFiltraPorNombreSinDistinguirMayusculasOPorTelefono() throws Exception {
+        vender("Ana Pérez", "+5491123456789", 1);
+        vender("Bruno Díaz", "+5493512345678", 1);
+
+        buscar("pérez").andExpect(jsonPath("$.ventas[*].compradorNombre").value(contains("Ana Pérez")));
+        // El teléfono se busca por sus dígitos, aunque se escriba con espacios o guiones.
+        buscar("351 234-5").andExpect(jsonPath("$.ventas[*].compradorNombre").value(contains("Bruno Díaz")));
+        // Un comodín de LIKE escrito por el usuario se busca literalmente.
+        buscar("%").andExpect(jsonPath("$.ventas.length()").value(0));
+    }
+
+    @Test
+    void laListaSePagina() throws Exception {
+        Variante verdeXL = altaDeVariantes.crear(remera.getId(), Talle.XL, "Verde", Ventas.VENTAS_POR_PAGINA + 1);
+        for (int i = 0; i <= Ventas.VENTAS_POR_PAGINA; i++) {
+            registroDeVentas.confirmar("Comprador " + i, new Telefono("+5491123456789"), CanalVenta.OTRO,
+                    List.of(new Ventas.ItemSolicitado(verdeXL.getId(), 1)));
+        }
+
+        mvc.perform(comoAdmin(get("/api/admin/ventas?pagina=1")))
+                .andExpect(jsonPath("$.totalPaginas").value(2))
+                .andExpect(jsonPath("$.ventas.length()").value(1))
+                .andExpect(jsonPath("$.ventas[0].compradorNombre").value("Comprador 0"));
+    }
+
+    @Test
+    void sinSesionNoSeVeLaLista() throws Exception {
+        mvc.perform(get("/api/admin/ventas")).andExpect(status().isUnauthorized());
+    }
+
+    private void vender(String nombre, String telefono, int cantidad) {
+        registroDeVentas.confirmar(nombre, new Telefono(telefono), CanalVenta.PRESENCIAL,
+                List.of(new Ventas.ItemSolicitado(negroM.getId(), cantidad)));
+    }
+
+    private ResultActions buscar(String texto) throws Exception {
+        return mvc.perform(comoAdmin(get("/api/admin/ventas").param("buscar", texto))).andExpect(status().isOk());
     }
 
     private ResultActions registrar(String cuerpo) throws Exception {

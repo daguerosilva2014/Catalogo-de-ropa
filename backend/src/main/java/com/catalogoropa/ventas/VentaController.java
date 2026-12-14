@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -31,9 +33,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class VentaController {
 
     private final Ventas ventas;
+    private final Devoluciones devoluciones;
 
-    public VentaController(Ventas ventas) {
+    public VentaController(Ventas ventas, Devoluciones devoluciones) {
         this.ventas = ventas;
+        this.devoluciones = devoluciones;
     }
 
     public record SolicitudVenta(
@@ -57,22 +61,68 @@ public class VentaController {
     public record ItemSolicitud(@NotNull Long varianteId, @NotNull @Min(1) @Max(100_000) Integer cantidad) {
     }
 
+    public record SolicitudDevolucion(
+            @Size(max = 150) String motivo,
+            @NotNull @Size(min = 1, max = 50, message = "Indicá al menos una prenda para devolver.")
+            List<@NotNull @Valid ItemDevolucionSolicitud> items) {
+
+        @AssertTrue(message = "Cada prenda puede aparecer una sola vez en la devolución.")
+        public boolean isSinItemsRepetidos() {
+            if (items == null) {
+                return true;
+            }
+            List<Long> ids = items.stream().filter(Objects::nonNull).map(ItemDevolucionSolicitud::itemVentaId)
+                    .toList();
+            return ids.stream().distinct().count() == ids.size();
+        }
+    }
+
+    public record ItemDevolucionSolicitud(@NotNull Long itemVentaId,
+            @NotNull @Min(1) @Max(100_000) Integer cantidad) {
+    }
+
     public record ItemRespuesta(Long id, Long varianteId, String prenda, Talle talle, String color, int cantidad,
-            BigDecimal precioUnitario, BigDecimal subtotal) {
-        static ItemRespuesta de(ItemVenta item) {
+            BigDecimal precioUnitario, BigDecimal subtotal, int devueltas, int disponiblesParaDevolver) {
+        static ItemRespuesta de(ItemVenta item, DetalleVenta detalle) {
             return new ItemRespuesta(item.getId(), item.getVariante().getId(), item.getNombrePrenda(),
                     item.getTalle(), item.getColor(), item.getCantidad(), item.getPrecioUnitario(),
-                    item.getSubtotal());
+                    item.getSubtotal(), detalle.devueltas(item), detalle.disponiblesParaDevolver(item));
+        }
+    }
+
+    public record ItemDevueltoRespuesta(Long itemVentaId, int cantidad) {
+    }
+
+    public record DevolucionRespuesta(Long id, Instant fecha, String motivo, List<ItemDevueltoRespuesta> items) {
+        static DevolucionRespuesta de(Devolucion devolucion) {
+            return new DevolucionRespuesta(devolucion.getId(), devolucion.getCreadaEn(), devolucion.getMotivo(),
+                    devolucion.getItems().stream()
+                            .map(i -> new ItemDevueltoRespuesta(i.getItemVenta().getId(), i.getCantidad()))
+                            .toList());
         }
     }
 
     public record VentaRespuesta(Long id, String compradorNombre, String compradorTelefono, CanalVenta canal,
-            EstadoVenta estado, Instant fecha, BigDecimal total, List<ItemRespuesta> items) {
-        static VentaRespuesta de(Venta venta) {
+            EstadoVenta estado, Instant fecha, BigDecimal total, List<ItemRespuesta> items,
+            List<DevolucionRespuesta> devoluciones) {
+        static VentaRespuesta de(DetalleVenta detalle) {
+            Venta venta = detalle.venta();
             return new VentaRespuesta(venta.getId(), venta.getCompradorNombre(), venta.getCompradorTelefono(),
                     venta.getCanal(), venta.getEstado(), venta.getCreadaEn(), venta.getTotal(),
-                    venta.getItems().stream().map(ItemRespuesta::de).toList());
+                    venta.getItems().stream().map(item -> ItemRespuesta.de(item, detalle)).toList(),
+                    detalle.devoluciones().stream().map(DevolucionRespuesta::de).toList());
         }
+    }
+
+    public record PaginaVentas(List<VentaResumen> ventas, int pagina, int totalPaginas) {
+    }
+
+    @GetMapping
+    public PaginaVentas listar(@RequestParam(required = false) String buscar,
+            @RequestParam(defaultValue = "0") int pagina) {
+        // Una página negativa se trata como la primera.
+        Page<VentaResumen> resultado = ventas.listar(buscar, Math.max(pagina, 0));
+        return new PaginaVentas(resultado.getContent(), resultado.getNumber(), resultado.getTotalPages());
     }
 
     @PostMapping
@@ -83,8 +133,8 @@ public class VentaController {
         List<Ventas.ItemSolicitado> items = solicitud.items().stream()
                 .map(i -> new Ventas.ItemSolicitado(i.varianteId(), i.cantidad()))
                 .toList();
-        return VentaRespuesta.de(ventas.confirmar(solicitud.compradorNombre().strip(), telefono,
-                solicitud.canal(), items));
+        Venta venta = ventas.confirmar(solicitud.compradorNombre().strip(), telefono, solicitud.canal(), items);
+        return VentaRespuesta.de(new DetalleVenta(venta, List.of()));
     }
 
     @GetMapping("/{id}")
@@ -92,10 +142,22 @@ public class VentaController {
         return VentaRespuesta.de(ventas.buscar(id));
     }
 
-    @ExceptionHandler(VentaRechazadaException.class)
-    ProblemDetail ventaRechazada(VentaRechazadaException e) {
+    @PostMapping("/{id}/devoluciones")
+    @ResponseStatus(HttpStatus.CREATED)
+    public VentaRespuesta registrarDevolucion(@PathVariable Long id,
+            @Valid @RequestBody SolicitudDevolucion solicitud) {
+        // Un motivo vacío o con solo espacios se guarda como "sin motivo".
+        String motivo = solicitud.motivo() == null || solicitud.motivo().isBlank() ? null : solicitud.motivo().strip();
+        List<Devoluciones.ItemDevuelto> items = solicitud.items().stream()
+                .map(i -> new Devoluciones.ItemDevuelto(i.itemVentaId(), i.cantidad()))
+                .toList();
+        return VentaRespuesta.de(devoluciones.registrar(id, motivo, items));
+    }
+
+    @ExceptionHandler(OperacionRechazadaException.class)
+    ProblemDetail operacionRechazada(OperacionRechazadaException e) {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
-        problema.setTitle("No se pudo registrar la venta");
+        problema.setTitle("No se pudo completar la operación");
         problema.setProperty("errores", e.getProblemas());
         return problema;
     }

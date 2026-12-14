@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,15 +19,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class Ventas {
 
+    static final int VENTAS_POR_PAGINA = 50;
+
     /** Una variante y la cantidad vendida. Quien llama garantiza que no hay variantes repetidas. */
     public record ItemSolicitado(Long varianteId, int cantidad) {
     }
 
     private final VentaRepository ventas;
+    private final DevolucionRepository devoluciones;
     private final OperacionesDeStock operacionesDeStock;
 
-    public Ventas(VentaRepository ventas, OperacionesDeStock operacionesDeStock) {
+    public Ventas(VentaRepository ventas, DevolucionRepository devoluciones, OperacionesDeStock operacionesDeStock) {
         this.ventas = ventas;
+        this.devoluciones = devoluciones;
         this.operacionesDeStock = operacionesDeStock;
     }
 
@@ -46,7 +52,8 @@ public class Ventas {
             problemaDe(variantes.get(item.varianteId()), item.cantidad()).ifPresent(problemas::add);
         }
         if (!problemas.isEmpty()) {
-            throw new VentaRechazadaException(problemas);
+            throw new OperacionRechazadaException("No se registró la venta: revisá las prendas indicadas.",
+                    problemas);
         }
 
         Venta venta = new Venta(compradorNombre, compradorTelefono.numero(), canal);
@@ -60,9 +67,29 @@ public class Ventas {
     }
 
     @Transactional(readOnly = true)
-    public Venta buscar(Long id) {
-        return ventas.findByIdConItems(id)
+    public DetalleVenta buscar(Long id) {
+        Venta venta = ventas.findByIdConItems(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("La venta no existe."));
+        return new DetalleVenta(venta, devoluciones.findByVentaConItems(id));
+    }
+
+    /**
+     * Ventas de la más reciente a la más antigua. El texto buscado se compara con el nombre del comprador y,
+     * si tiene dígitos, con su teléfono: "11 2345" encuentra "+5491123456789". Sin texto, lista todas.
+     */
+    @Transactional(readOnly = true)
+    public Page<VentaResumen> listar(String buscar, int pagina) {
+        String texto = buscar == null ? "" : buscar.strip().toLowerCase();
+        String patronNombre = "%" + escaparParaLike(texto) + "%";
+        String digitos = texto.replaceAll("\\D", "");
+        // Sin dígitos se reutiliza el patrón del nombre: no coincide con ningún teléfono, salvo si está vacío.
+        String patronTelefono = digitos.isEmpty() ? patronNombre : "%" + digitos + "%";
+        return ventas.buscar(patronNombre, patronTelefono, PageRequest.of(pagina, VENTAS_POR_PAGINA));
+    }
+
+    // Un "%" o "_" escrito por el usuario se busca literalmente, no como comodín.
+    private static String escaparParaLike(String texto) {
+        return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private static Optional<String> problemaDe(Variante variante, int cantidad) {

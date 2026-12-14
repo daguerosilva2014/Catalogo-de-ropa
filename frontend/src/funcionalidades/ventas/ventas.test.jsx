@@ -15,7 +15,15 @@ const VENTA = {
   id: 7, compradorNombre: 'Ana Pérez', compradorTelefono: '+5491123456789', canal: 'INSTAGRAM',
   estado: 'CONFIRMADA', fecha: '2026-12-14T15:30:00Z', total: 40000,
   items: [{ id: 70, varianteId: 10, prenda: 'Remera', talle: 'M', color: 'Negro', cantidad: 2,
-    precioUnitario: 20000, subtotal: 40000 }],
+    precioUnitario: 20000, subtotal: 40000, devueltas: 0, disponiblesParaDevolver: 2 }],
+  devoluciones: [],
+};
+
+const VENTA_CON_DEVOLUCION = {
+  ...VENTA,
+  items: [{ ...VENTA.items[0], devueltas: 1, disponiblesParaDevolver: 1 }],
+  devoluciones: [{ id: 1, fecha: '2026-12-15T10:00:00Z', motivo: 'No le quedó bien',
+    items: [{ itemVentaId: 70, cantidad: 1 }] }],
 };
 
 function json(status, cuerpo) {
@@ -23,7 +31,8 @@ function json(status, cuerpo) {
 }
 
 /** Backend falso: responde la prenda y la venta; respuestaVenta decide qué devuelve el POST /ventas. */
-function backendFalso(respuestaVenta = () => json(201, VENTA)) {
+function backendFalso(respuestaVenta = () => json(201, VENTA),
+  respuestaDevolucion = () => json(201, VENTA_CON_DEVOLUCION)) {
   const llamadas = [];
   const fetchFalso = vi.fn(async (ruta, opciones = {}) => {
     const metodo = opciones.method ?? 'GET';
@@ -34,6 +43,12 @@ function backendFalso(respuestaVenta = () => json(201, VENTA)) {
     if (ruta === '/api/admin/productos/1') return json(200, REMERA);
     if (ruta === '/api/admin/ventas' && metodo === 'POST') return respuestaVenta(cuerpo);
     if (ruta === '/api/admin/ventas/7') return json(200, VENTA);
+    if (ruta === '/api/admin/ventas/7/devoluciones') return respuestaDevolucion(cuerpo);
+    if (ruta.startsWith('/api/admin/ventas?')) {
+      const buscar = new URL(ruta, 'http://local').searchParams.get('buscar');
+      const ventas = !buscar || 'ana pérez'.includes(buscar.toLowerCase()) ? [VENTA] : [];
+      return json(200, { ventas, pagina: 0, totalPaginas: ventas.length ? 1 : 0 });
+    }
     return json(404, { detail: 'La venta no existe.' });
   });
   fetchFalso.llamadas = llamadas;
@@ -161,10 +176,82 @@ describe('nueva venta', () => {
 });
 
 describe('detalle de una venta', () => {
+  it('registra una devolución solo con las prendas indicadas y muestra la venta actualizada', async () => {
+    const fetchFalso = backendFalso();
+    vi.stubGlobal('fetch', fetchFalso);
+    mostrar('/admin/ventas/7');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Registrar devolución' }));
+    fireEvent.change(screen.getByLabelText('Remera Negro M (se pueden devolver 2)'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Motivo (opcional)'), { target: { value: 'No le quedó bien' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar devolución' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Devolución registrada.');
+    expect(screen.getByText('No le quedó bien')).toBeInTheDocument();
+    expect(screen.getByText(/1 × Remera Negro M/)).toBeInTheDocument();
+    const devolucion = fetchFalso.llamadas.find((l) => l.ruta.endsWith('/devoluciones'));
+    expect(devolucion.cuerpo).toEqual({ motivo: 'No le quedó bien', items: [{ itemVentaId: 70, cantidad: 1 }] });
+  });
+
+  it('pide al menos una cantidad antes de enviar', async () => {
+    const fetchFalso = backendFalso();
+    vi.stubGlobal('fetch', fetchFalso);
+    mostrar('/admin/ventas/7');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Registrar devolución' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar devolución' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Indicá cuántas unidades se devuelven');
+    expect(fetchFalso.llamadas.some((l) => l.ruta.endsWith('/devoluciones'))).toBe(false);
+  });
+
+  it('muestra los problemas que informa el backend', async () => {
+    vi.stubGlobal('fetch', backendFalso(undefined, () => json(409, {
+      detail: 'No se registró la devolución: revisá las cantidades.',
+      errores: ['Remera Negro talle M: se pueden devolver 0 unidades y se indicaron 1.'],
+    })));
+    mostrar('/admin/ventas/7');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Registrar devolución' }));
+    fireEvent.change(screen.getByLabelText('Remera Negro M (se pueden devolver 2)'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar devolución' }));
+
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent('No se registró la devolución');
+    expect(alerta).toHaveTextContent('se pueden devolver 0 unidades');
+  });
+
   it('informa si la venta no existe', async () => {
     vi.stubGlobal('fetch', backendFalso());
     mostrar('/admin/ventas/999');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('La venta no existe.');
+  });
+});
+
+describe('lista de ventas', () => {
+  it('muestra las ventas con enlace a su detalle', async () => {
+    vi.stubGlobal('fetch', backendFalso());
+    mostrar('/admin/ventas');
+
+    expect(await screen.findByRole('link', { name: 'N.º 7' })).toHaveAttribute('href', '/admin/ventas/7');
+    const fila = screen.getAllByRole('row')[1];
+    expect(fila).toHaveTextContent('Ana Pérez');
+    expect(fila).toHaveTextContent('+5491123456789');
+    expect(fila).toHaveTextContent('Instagram');
+  });
+
+  it('busca al enviar el texto e informa si no hay coincidencias', async () => {
+    const fetchFalso = backendFalso();
+    vi.stubGlobal('fetch', fetchFalso);
+    mostrar('/admin/ventas');
+
+    await screen.findByRole('link', { name: 'N.º 7' });
+    fireEvent.change(screen.getByLabelText('Buscar por nombre o teléfono del comprador'),
+      { target: { value: ' Bruno ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+
+    expect(await screen.findByText('No hay ventas que coincidan con la búsqueda.')).toBeInTheDocument();
+    expect(fetchFalso.llamadas.at(-1).ruta).toBe('/api/admin/ventas?pagina=0&buscar=Bruno');
   });
 });

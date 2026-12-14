@@ -50,7 +50,7 @@ item_venta(id bigserial PK, venta_id bigint NOT NULL REFERENCES venta(id),
       precio_unitario numeric(12,2) NOT NULL, subtotal numeric(12,2) NOT NULL,
       UNIQUE (venta_id, variante_id))
 -- V8
-devolucion(id bigserial PK, venta_id bigint NOT NULL REFERENCES venta(id), motivo varchar(200),
+devolucion(id bigserial PK, venta_id bigint NOT NULL REFERENCES venta(id), motivo varchar(150),
       creada_en timestamptz NOT NULL)
 item_devolucion(id bigserial PK, devolucion_id bigint NOT NULL REFERENCES devolucion(id),
       item_venta_id bigint NOT NULL REFERENCES item_venta(id), cantidad integer NOT NULL CHECK (cantidad > 0))

@@ -27,8 +27,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
 /**
- * Ventas realmente simultáneas, cada una en su hilo y su transacción (ADR 0003). Sin el bloqueo de las variantes,
- * varias ventas leerían el mismo stock disponible y se venderían más unidades de las que hay.
+ * Ventas y devoluciones realmente simultáneas, cada una en su hilo y su transacción (ADR 0003). Sin los bloqueos,
+ * varias operaciones leerían los mismos datos y se venderían o devolverían más unidades de las posibles.
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -56,6 +56,12 @@ class ConcurrenciaVentaTest {
     @Autowired
     private VentaRepository ventas;
 
+    @Autowired
+    private Devoluciones registroDeDevoluciones;
+
+    @Autowired
+    private DevolucionRepository devoluciones;
+
     private Producto remera;
 
     @BeforeEach
@@ -65,6 +71,7 @@ class ConcurrenciaVentaTest {
 
     @AfterEach
     void limpiar() {
+        devoluciones.deleteAll();
         ventas.deleteAll();
         movimientos.deleteAll();
         variantes.deleteAll();
@@ -107,12 +114,41 @@ class ConcurrenciaVentaTest {
         assertThat(variantes.findById(blanco.getId()).orElseThrow().getStock()).isZero();
     }
 
+    @Test
+    void unaUnidadVendidaSeDevuelveUnaSolaVez() throws Exception {
+        Variante negro = altaDeVariantes.crear(remera.getId(), Talle.M, "Negro", 3);
+        Venta venta = registroDeVentas.confirmar("Ana", TELEFONO, CanalVenta.WHATSAPP,
+                List.of(new Ventas.ItemSolicitado(negro.getId(), 1)));
+        Long itemId = venta.getItems().get(0).getId();
+
+        // Por ejemplo, un doble envío desde el panel. Sin el bloqueo de la venta, todas leerían "0 devueltas"
+        // y se aceptarían: el stock subiría más de lo que se vendió.
+        List<Callable<Boolean>> tareas = new ArrayList<>();
+        for (int i = 0; i < VENTAS; i++) {
+            tareas.add(() -> intentarDevolver(venta.getId(), itemId));
+        }
+        List<Boolean> resultados = ejecutarALaVez(tareas);
+
+        assertThat(resultados).filteredOn(aceptada -> aceptada).hasSize(1);
+        assertThat(devoluciones.count()).isEqualTo(1);
+        assertThat(variantes.findById(negro.getId()).orElseThrow().getStock()).isEqualTo(3);
+    }
+
+    private boolean intentarDevolver(Long ventaId, Long itemId) {
+        try {
+            registroDeDevoluciones.registrar(ventaId, null, List.of(new Devoluciones.ItemDevuelto(itemId, 1)));
+            return true;
+        } catch (OperacionRechazadaException e) {
+            return false;
+        }
+    }
+
     // Una venta rechazada por falta de stock es un resultado válido; cualquier otro error hace fallar la prueba.
     private boolean intentarVender(List<Ventas.ItemSolicitado> items) {
         try {
             registroDeVentas.confirmar("Ana", TELEFONO, CanalVenta.WHATSAPP, items);
             return true;
-        } catch (VentaRechazadaException e) {
+        } catch (OperacionRechazadaException e) {
             return false;
         }
     }

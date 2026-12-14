@@ -92,6 +92,14 @@ public class OperacionesDeStock {
         movimientos.save(new MovimientoStock(variante, TipoMovimiento.VENTA, -cantidad, resultante, motivo));
     }
 
+    /** Devuelve unidades al stock de una variante ya bloqueada (devoluciones y anulaciones de ventas). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void reponer(Variante variante, int cantidad, TipoMovimiento tipo, String motivo) {
+        int resultante = variante.getStock() + cantidad;
+        variante.cambiarStock(resultante);
+        movimientos.save(new MovimientoStock(variante, tipo, cantidad, resultante, motivo));
+    }
+
     /** Movimientos de todas las variantes de una prenda, del más reciente al más antiguo. */
     @Transactional(readOnly = true)
     public Page<MovimientoStock> historialDeProducto(Long productoId, int pagina) {

@@ -44,7 +44,7 @@ El administrador puede anular una venta cargada por error y elige cuántas unida
 - **Fecha de la venta:** el momento en que se confirma; no se cargan fechas pasadas.
 - **Confirmación en un paso:** el panel muestra un resumen con el total y, al confirmar, el backend registra la venta y descuenta el stock. No existen ventas en borrador.
 - **Anulación:** la reposición genera movimientos de un tipo nuevo, `ANULACION`. La venta anulada sigue visible, marcada como anulada, y no admite devoluciones ni otra anulación.
-- **Devolución:** al menos un ítem; motivo opcional de hasta 200 caracteres, que se copia a los movimientos de stock.
+- **Devolución:** al menos un ítem; motivo opcional de hasta 150 caracteres, que se copia a los movimientos de stock precedido por el número de venta (el motivo del movimiento admite 200).
 - **Búsqueda de ventas:** lista paginada de la más reciente a la más antigua, con filtro por nombre o teléfono del comprador.
 
 - **Operaciones simultáneas:** las ventas bloquean sus variantes según el ADR 0003. Las devoluciones y anulaciones bloquean además la venta, para que dos operaciones sobre ella (por ejemplo, un doble envío desde el panel) no superen las unidades vendidas.
