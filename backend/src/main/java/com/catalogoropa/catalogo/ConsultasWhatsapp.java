@@ -3,6 +3,8 @@ package com.catalogoropa.catalogo;
 import com.catalogoropa.comun.DemasiadosIntentosException;
 import com.catalogoropa.comun.LimitadorDeIntentos;
 import com.catalogoropa.comun.Telefono;
+import com.catalogoropa.mensajes.PlantillasDeMensaje;
+import com.catalogoropa.mensajes.TipoMensaje;
 import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -37,17 +39,20 @@ public class ConsultasWhatsapp {
     }
 
     private final VarianteRepository variantes;
+    private final PlantillasDeMensaje plantillas;
     // Solo dígitos con el código de país, por ejemplo 5491123456789. Vacío: la consulta no está disponible.
     private final String numeroNegocio;
     // Cuenta cada intento, también los rechazados por stock o precio: limita cuántas consultas se generan.
     private final LimitadorDeIntentos intentosPorIp;
 
-    public ConsultasWhatsapp(VarianteRepository variantes, @Value("${app.whatsapp.numero:}") String numeroNegocio) {
+    public ConsultasWhatsapp(VarianteRepository variantes, PlantillasDeMensaje plantillas,
+            @Value("${app.whatsapp.numero:}") String numeroNegocio) {
         if (!numeroNegocio.isBlank() && !numeroNegocio.matches("\\d{8,15}")) {
             // Mejor que el backend no arranque a que genere enlaces que no funcionan.
             throw new IllegalStateException("app.whatsapp.numero debe tener solo dígitos, con el código de país.");
         }
         this.variantes = variantes;
+        this.plantillas = plantillas;
         this.numeroNegocio = numeroNegocio;
         this.intentosPorIp = new LimitadorDeIntentos(MAXIMO_POR_IP, VENTANA, Clock.systemUTC());
     }
@@ -96,7 +101,8 @@ public class ConsultasWhatsapp {
             throw new ConsultaConProblemasException(problemas);
         }
 
-        String mensaje = MensajeConsulta.armar(nombre, telefono, lineas);
+        String mensaje = plantillas.completar(TipoMensaje.CONSULTA_COMPRA,
+                MensajeConsulta.valores(nombre, telefono, lineas));
         // URLEncoder codifica los espacios como "+"; en el enlace se usan %20, que WhatsApp interpreta siempre.
         return "https://wa.me/" + numeroNegocio + "?text="
                 + URLEncoder.encode(mensaje, StandardCharsets.UTF_8).replace("+", "%20");

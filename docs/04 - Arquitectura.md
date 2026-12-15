@@ -107,8 +107,9 @@ backend/
     ├── catalogo/      (implementado)
     ├── inventario/    (implementado)
     ├── seguridad/     (implementado)
-    ├── comun/         errores comunes de la API y límite de intentos
-    ├── ventas/        (pendiente)
+    ├── comun/         errores comunes de la API, límite de intentos y teléfono
+    ├── ventas/        (implementado)
+    ├── mensajes/      (implementado) textos editables de WhatsApp
     └── avisos/        (pendiente)
 ```
 
@@ -122,8 +123,9 @@ No será obligatorio crear todas las carpetas internas desde el comienzo: se agr
 | ----- | ----- |
 | **Catálogo** | Administrar productos, categorías, variantes, precios, fotos y publicación. Proporcionar información para el catálogo público. |
 | **Inventario** | Administrar stock disponible, ingresos de mercadería, ajustes y movimientos. |
-| **Ventas** | Registrar y confirmar ventas, conservar sus datos históricos y gestionar devoluciones. |
+| **Ventas** | Registrar y confirmar ventas, conservar sus datos históricos, gestionar devoluciones y anular ventas cargadas por error. |
 | **Avisos** | Gestionar solicitudes de reposición, sus estados y la consulta de interesados. |
+| **Mensajes** | Guardar y validar los textos editables de los mensajes de WhatsApp y completarlos con los datos de cada caso. |
 | **Seguridad** | Autenticar al administrador y gestionar la recuperación de contraseña. |
 
 ### **7.3. Comunicación entre módulos**
@@ -132,7 +134,7 @@ Los módulos colaborarán mediante operaciones definidas en el propio backend.
 
 Por ejemplo, al confirmar una venta, el módulo de ventas necesitará comprobar y descontar unidades mediante las capacidades del módulo de inventario.
 
-No habrá llamadas HTTP entre módulos de la misma aplicación. Cada módulo expone sus operaciones como clases de Spring que los demás usan directamente. Por ejemplo, todos los cambios de stock pasan por `OperacionesDeStock` (inventario), que el catálogo usa al crear una variante con stock inicial y que reutilizarán las ventas y devoluciones.
+No habrá llamadas HTTP entre módulos de la misma aplicación. Cada módulo expone sus operaciones como clases de Spring que los demás usan directamente. Por ejemplo, todos los cambios de stock pasan por `OperacionesDeStock` (inventario), que el catálogo usa al crear una variante con stock inicial y las ventas al confirmar, devolver o anular. Las operaciones que usan las ventas exigen una transacción abierta (`Propagation.MANDATORY`): así el registro de la venta y sus cambios de stock se confirman o se deshacen juntos.
 
 ### **7.4. API REST**
 
@@ -180,7 +182,8 @@ frontend/
     │   ├── carrito/
     │   ├── categorias/
     │   ├── productos/
-    │   └── inventario/
+    │   ├── inventario/
+    │   └── ventas/
     ├── panel/
     ├── publico/
     ├── servicios/
@@ -188,7 +191,7 @@ frontend/
 ```
 
 * **`app/`:** inicio de la aplicación y navegación.  
-* **`funcionalidades/`:** pantallas y lógica agrupadas por área. Se sumarán `ventas/` y `avisos/` en las próximas etapas.  
+* **`funcionalidades/`:** pantallas y lógica agrupadas por área. Se sumará `avisos/` en la próxima etapa.  
 * **`panel/`:** diseño común del panel privado (encabezado, menú y cierre de sesión).  
 * **`publico/`:** diseño común de las páginas públicas (nombre de la tienda y enlace al carrito).  
 * **`servicios/`:** comunicación con la API (`api.js`: JSON o archivos, token CSRF y conversión de los errores).  
@@ -244,19 +247,23 @@ La confirmación de una venta deberá registrar la operación y descontar el sto
 
 Si hay stock insuficiente o falla una parte de la operación, no deberá confirmarse la venta ni descontarse ninguna unidad.
 
-El registro de una devolución y la reposición de sus unidades también deberán completarse de manera conjunta.
+El registro de una devolución y la reposición de sus unidades también deberán completarse de manera conjunta, igual que la anulación de una venta y la reposición de las unidades elegidas.
 
 ### **9.3. Operaciones simultáneas**
 
 El backend y la base de datos deberán impedir que operaciones simultáneas de venta descuenten más unidades de las disponibles.
 
-Cada operación de stock bloquea la fila de la variante (`SELECT ... FOR UPDATE`) hasta terminar su transacción, y la base rechaza un stock negativo como última protección (ADR 0003). Las operaciones que afecten varias variantes las bloquearán en orden de identificador para evitar bloqueos mutuos.
+Cada operación de stock bloquea la fila de la variante (`SELECT ... FOR UPDATE`) hasta terminar su transacción, y la base rechaza un stock negativo como última protección (ADR 0003). Las operaciones que afectan varias variantes, como una venta con varios ítems, las bloquean en orden ascendente de identificador para evitar bloqueos mutuos.
+
+Las devoluciones y anulaciones bloquean además la fila de la venta antes de leer lo ya devuelto, para que dos operaciones sobre la misma venta (por ejemplo, un doble envío desde el panel) no repongan más unidades de las vendidas (ADR 0005). Las pruebas de `ConcurrenciaVentaTest` lanzan estas operaciones en simultáneo y fallan si se quitan los bloqueos.
 
 Con el mismo mecanismo, las operaciones que pueden cambiar si una prenda cumple los requisitos de publicación bloquean la fila de la prenda, para que una publicación no se cruce con, por ejemplo, la eliminación de su última foto.
 
 ### **9.4. Historial**
 
-Los datos históricos de una venta, incluidos nombre de producto, talle, color y precio unitario, deberán conservarse aunque posteriormente cambien los datos del catálogo.
+Los datos históricos de una venta, incluidos nombre de producto, talle, color y precio unitario, deberán conservarse aunque posteriormente cambien los datos del catálogo. Cada ítem de venta guarda una copia de esos datos; la referencia a la variante solo se usa para reponer stock.
+
+Los movimientos generados por ventas, devoluciones y anulaciones identifican la operación en su motivo (por ejemplo, «Venta n.º 12»), sin una clave foránea de `movimiento_stock` hacia las ventas, para no acoplar el inventario al módulo de ventas.
 
 Los movimientos de stock deberán permitir identificar cómo y cuándo cambió la cantidad disponible.
 
@@ -295,6 +302,8 @@ Las contraseñas se almacenarán mediante un mecanismo seguro de hash. Las crede
 El backend aplicará límites a operaciones sensibles, como inicio de sesión, recuperación de contraseña y generación de consultas por WhatsApp.
 
 Se usa un contador propio en memoria (`LimitadorDeIntentos`, en `comun`), válido mientras haya una sola instancia del backend. Los valores del inicio de sesión y la recuperación están en `specs/acceso-panel/spec.md`; las consultas por WhatsApp admiten 10 intentos cada 15 minutos por dirección IP, contando también los rechazados por stock o precio (`specs/catalogo-y-carrito/spec.md`). Al superar un límite, la API responde `429` con el header `Retry-After`.
+
+Los límites por IP usan `request.getRemoteAddr()`. Detrás del proxy de la plataforma de despliegue, esa dirección sería la del proxy y todos los clientes compartirían el mismo límite. Por eso, al desplegar se configura `FORWARD_HEADERS_STRATEGY=native`: Tomcat toma la IP del cliente del header `X-Forwarded-For`, pero solo si el pedido llega desde una dirección interna (`server.tomcat.remoteip.internal-proxies`, que por defecto incluye las redes privadas y 127.0.0.1). Así un cliente no puede inventar su IP con ese header para evitar los límites. Se descartó la opción `framework` de Spring, que acepta el header venga de donde venga. Si el proxy de la plataforma no usa una dirección privada, hay que indicar la suya en `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES`. En desarrollo no hay proxy y la opción queda desactivada. `IpDetrasDeProxyIntegracionTest` e `IpConProxyNoConfiableIntegracionTest` prueban ambos casos con un servidor real.
 
 ## **11\. Imágenes**
 
@@ -343,7 +352,9 @@ Los datos ingresados para preparar una consulta se utilizarán para generar el m
 
 El backend arma el mensaje con los datos ya verificados y devuelve un enlace `https://wa.me/<número>?text=<mensaje>`, que React abre en la misma pestaña (en los celulares, abrir una ventana nueva después de esperar al servidor suele bloquearse). El número del negocio se configura con `APP_WHATSAPP_NUMERO` (solo dígitos, con el código de país). Si no está configurado, el catálogo funciona y la consulta responde `503`; si tiene un formato inválido, el backend no arranca.
 
-El teléfono del cliente se acepta en formato argentino y se normaliza como `+549` seguido de 10 dígitos (clase `Telefono`; las reglas están en la especificación del catálogo).
+El texto del mensaje de consulta es una plantilla que el administrador edita desde el panel, con marcadores como `{productos}` y `{total}` (módulo `mensajes`, `specs/mensajes-editables/`). Solo se guarda en la base cuando se modifica; el texto original está en el código (`TipoMensaje`) y restaurarlo es borrar la fila. Los marcadores se reemplazan en una sola pasada, para que un dato ingresado por el cliente que parezca un marcador no se interprete.
+
+El teléfono del cliente se acepta en formato argentino y se normaliza como `+549` seguido de 10 dígitos (clase `Telefono`, en `comun`; las reglas están en la especificación del catálogo). Las ventas usan la misma validación para el teléfono del comprador.
 
 ## **14\. Manejo de errores**
 
@@ -353,7 +364,8 @@ Entre los casos que se deberán contemplar:
 
 | Situación | Comportamiento esperado |
 | ----- | ----- |
-| Stock insuficiente al confirmar una venta. | Se informa el problema y no se registra ni descuenta ninguna parte de la venta. |
+| Stock insuficiente al confirmar una venta. | Se informan todas las prendas con problemas (`409` con `errores`) y no se registra ni descuenta ninguna parte de la venta. |
+| Devolución o anulación que supera las unidades vendidas. | Se informan las prendas con problemas (`409` con `errores`) y no se registra la operación ni cambia el stock. |
 | Cambio de precio o stock en el carrito. | Se informa al cliente y se le permite revisar o ajustar el carrito antes de continuar. |
 | Falla en la carga de una imagen. | Se informa el error y no se presenta la foto como cargada correctamente. |
 | Falla en el envío del correo de recuperación. | Se mantiene la contraseña actual y se ofrece una indicación general para volver a intentar, sin revelar si existe la cuenta. |

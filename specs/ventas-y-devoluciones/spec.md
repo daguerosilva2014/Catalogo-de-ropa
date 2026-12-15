@@ -47,7 +47,7 @@ El administrador puede anular una venta cargada por error y elige cuántas unida
 - **Devolución:** al menos un ítem; motivo opcional de hasta 150 caracteres, que se copia a los movimientos de stock precedido por el número de venta (el motivo del movimiento admite 200).
 - **Búsqueda de ventas:** lista paginada de la más reciente a la más antigua, con filtro por nombre o teléfono del comprador.
 
-- **Operaciones simultáneas:** las ventas bloquean sus variantes según el ADR 0003. Las devoluciones y anulaciones bloquean además la venta, para que dos operaciones sobre ella (por ejemplo, un doble envío desde el panel) no superen las unidades vendidas.
+- **Operaciones simultáneas:** las ventas bloquean sus variantes según el ADR 0003. Las devoluciones y anulaciones bloquean además la venta (ADR 0005), para que dos operaciones sobre ella (por ejemplo, un doble envío desde el panel) no superen las unidades vendidas.
 
 ## Fuentes
 

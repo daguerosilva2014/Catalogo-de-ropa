@@ -25,7 +25,3 @@ Cuando una operación afecte a varias variantes (una venta con varios ítems), l
 - Las operaciones simultáneas sobre la misma variante se ejecutan una después de la otra. Las de variantes distintas no se bloquean entre sí.
 - `ConcurrenciaStockTest` lanza operaciones realmente simultáneas en varios hilos y comprueba que no se pierdan actualizaciones. Sin el bloqueo, esa prueba falla.
 - Las transacciones que bloquean deben ser cortas. No se debe, por ejemplo, enviar un correo o subir un archivo mientras se mantiene el bloqueo.
-
-## Ampliación (2026-12-14): devoluciones y anulaciones
-
-Una devolución o una anulación valida contra lo ya devuelto de la venta, no solo contra el stock. Dos operaciones simultáneas sobre la misma venta (por ejemplo, un doble envío o dos pestañas del panel) podrían leer las mismas cantidades devueltas y superar entre ambas las unidades vendidas. Por eso estas operaciones bloquean primero la fila de la venta (`SELECT ... FOR UPDATE`) y después sus variantes, en orden ascendente de id. Confirmar una venta solo bloquea variantes, así que el orden venta → variantes no genera esperas circulares.

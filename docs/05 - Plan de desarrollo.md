@@ -158,10 +158,14 @@ También tendremos que comprobar que el acceso al panel esté protegido, que los
 
 ## **6\. Cuestiones pendientes**
 
-Al avanzar tendremos que definir, entre otras cosas:
+Quedan por definir, entre otras cosas:
 
-* Los datos obligatorios para publicar un producto.  
-* Los límites de intentos y las reglas de validación de teléfonos.  
-* El proveedor de correo y los detalles del despliegue.  
+* El proveedor de correo y los detalles del despliegue (incluida la dirección del proxy de la plataforma, si no es una dirección privada: ver `docs/04 - Arquitectura.md`, sección 10.5).  
 * La frecuencia de las copias de seguridad y cómo probar su restauración.
+
+Ya definidas:
+
+* Los datos obligatorios para publicar un producto: `specs/productos-e-inventario/spec.md`.  
+* Los límites de intentos: `specs/acceso-panel/spec.md` (inicio de sesión y recuperación) y `specs/catalogo-y-carrito/spec.md` (consultas por WhatsApp).  
+* Las reglas de validación de teléfonos: `specs/catalogo-y-carrito/spec.md`; las ventas usan la misma regla.
 

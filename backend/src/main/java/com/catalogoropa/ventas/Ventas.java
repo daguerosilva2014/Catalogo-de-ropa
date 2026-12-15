@@ -76,7 +76,7 @@ public class Ventas {
 
     /**
      * Bloquea la venta (SELECT ... FOR UPDATE) y recién después lee sus devoluciones, dentro de la transacción de
-     * quien llama (ampliación del ADR 0003). Así dos devoluciones o anulaciones de la misma venta se ejecutan una
+     * quien llama (ADR 0005). Así dos devoluciones o anulaciones de la misma venta se ejecutan una
      * después de la otra, y la segunda ve lo que registró la primera.
      */
     @Transactional(propagation = Propagation.MANDATORY)

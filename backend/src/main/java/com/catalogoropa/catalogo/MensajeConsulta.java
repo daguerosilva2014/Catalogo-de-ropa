@@ -4,10 +4,15 @@ import com.catalogoropa.comun.Telefono;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
-/** Arma el texto de la consulta que el cliente envía por WhatsApp, con los datos ya verificados. */
+/**
+ * Prepara los datos de la consulta que el cliente envía por WhatsApp. El texto lo define la plantilla que
+ * edita el administrador (módulo de mensajes).
+ */
 final class MensajeConsulta {
 
     record Linea(String prenda, Talle talle, String color, int cantidad, BigDecimal precio) {
@@ -20,23 +25,20 @@ final class MensajeConsulta {
     private MensajeConsulta() {
     }
 
-    static String armar(String nombre, Telefono telefono, List<Linea> lineas) {
-        StringBuilder mensaje = new StringBuilder()
-                .append("Hola, soy ").append(nombre).append(" (").append(telefono.numero()).append(").")
-                .append(" Quiero consultar por:\n");
+    /** Los valores de los marcadores de la plantilla {@code CONSULTA_COMPRA}, con los datos ya verificados. */
+    static Map<String, String> valores(String nombre, Telefono telefono, List<Linea> lineas) {
+        List<String> productos = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
         for (Linea linea : lineas) {
-            mensaje.append("- ").append(linea.prenda())
-                    .append(", talle ").append(linea.talle())
-                    .append(", color ").append(linea.color())
-                    .append(": ").append(linea.cantidad()).append(" × ").append(precio(linea.precio()))
-                    .append(" = ").append(precio(linea.subtotal())).append('\n');
+            productos.add("- " + linea.prenda() + ", talle " + linea.talle() + ", color " + linea.color() + ": "
+                    + linea.cantidad() + " × " + precio(linea.precio()) + " = " + precio(linea.subtotal()));
             total = total.add(linea.subtotal());
         }
-        return mensaje
-                .append("Total estimado: ").append(precio(total)).append('\n')
-                .append("Entiendo que la disponibilidad se tiene que confirmar.")
-                .toString();
+        return Map.of(
+                "nombre", nombre,
+                "telefono", telefono.numero(),
+                "productos", String.join("\n", productos),
+                "total", precio(total));
     }
 
     /** 40000 → "$ 40.000,00". Se arma con un patrón fijo para no depender del idioma del servidor. */

@@ -30,7 +30,7 @@ El total no se guarda: se calcula sumando los subtotales guardados, que ya no ca
 
 ### Devolución y anulación
 
-Bloquean primero la venta (`SELECT ... FOR UPDATE`) y después las variantes (ampliación del ADR 0003). Con la venta bloqueada, calculan lo ya devuelto de cada ítem y validan:
+Bloquean primero la venta (`SELECT ... FOR UPDATE`) y después las variantes (ADR 0005). Con la venta bloqueada, calculan lo ya devuelto de cada ítem y validan:
 
 - Devolución: venta no anulada; cada ítem pertenece a la venta; `cantidad <= vendida - devuelta`. Si falla, `409`.
 - Anulación: venta no anulada; cada cantidad a reponer `<= vendida - devuelta` (puede ser 0). Los ítems omitidos se reponen con 0. Marca la venta como `ANULADA` con su fecha.

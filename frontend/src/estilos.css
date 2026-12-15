@@ -294,6 +294,25 @@ a.boton:hover {
   margin: 0;
 }
 
+/* Mensajes de WhatsApp: marcadores disponibles y vista previa con los saltos de línea del mensaje. */
+.lista-marcadores {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.confirmar-restaurar {
+  margin-top: var(--espacio);
+}
+
+.vista-previa-mensaje {
+  white-space: pre-wrap;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  padding: 0.75rem 1rem;
+  max-width: 40rem;
+}
+
 /* Estado de publicación de una prenda. */
 .etiqueta {
   font-size: 0.8rem;

@@ -32,6 +32,7 @@ export function DisenioPanel() {
             <NavLink to="/admin/productos">Prendas</NavLink>
             <NavLink to="/admin/categorias">Categorías</NavLink>
             <NavLink to="/admin/ventas">Ventas</NavLink>
+            <NavLink to="/admin/mensajes">Mensajes</NavLink>
           </nav>
           <div className="panel-usuario">
             <span>Sesión iniciada como {correo}.</span>

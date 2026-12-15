@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.catalogoropa.TestcontainersConfiguration;
 import com.catalogoropa.comun.Telefono;
+import com.catalogoropa.mensajes.PlantillasDeMensaje;
+import com.catalogoropa.mensajes.TipoMensaje;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import java.math.BigDecimal;
@@ -52,6 +54,9 @@ class ConsultaIntegracionTest {
     @Autowired
     private VarianteRepository variantes;
 
+    @Autowired
+    private PlantillasDeMensaje plantillas;
+
     private Categoria remeras;
 
     @BeforeEach
@@ -62,6 +67,7 @@ class ConsultaIntegracionTest {
 
     @AfterEach
     void limpiar() {
+        plantillas.restaurar(TipoMensaje.CONSULTA_COMPRA);
         variantes.deleteAll();
         productos.deleteAll();
         categorias.deleteAll();
@@ -86,6 +92,23 @@ class ConsultaIntegracionTest {
                 Entiendo que la disponibilidad se tiene que confirmar.""");
         // La consulta no reserva ni descuenta stock.
         assertThat(variantes.findById(negraM.getId()).orElseThrow().getStock()).isEqualTo(5);
+    }
+
+    @Test
+    void usaElTextoQueEligioElAdministrador() throws Exception {
+        Variante negraM = variante(publicada("Remera básica", "20000"), Talle.M, "Negro", 5);
+        plantillas.guardar(TipoMensaje.CONSULTA_COMPRA, "¡Buenas! Soy {nombre}.\n{productos}\nTotal: {total}");
+
+        String respuesta = consultar(solicitud("Ana", "1123456789", item(negraM, 1, "20000.00")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        String url = JsonPath.read(respuesta, "$.urlWhatsapp");
+        String texto = URLDecoder.decode(url.substring(url.indexOf("text=") + 5), StandardCharsets.UTF_8);
+        assertThat(texto).isEqualTo("""
+                ¡Buenas! Soy Ana.
+                - Remera básica, talle M, color Negro: 1 × $ 20.000,00 = $ 20.000,00
+                Total: $ 20.000,00""");
     }
 
     @Test

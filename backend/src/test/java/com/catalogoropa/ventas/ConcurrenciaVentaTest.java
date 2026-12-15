@@ -28,7 +28,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
 /**
- * Ventas y devoluciones realmente simultáneas, cada una en su hilo y su transacción (ADR 0003). Sin los bloqueos,
+ * Ventas y devoluciones realmente simultáneas, cada una en su hilo y su transacción (ADR 0003 y 0005). Sin los bloqueos,
  * varias operaciones leerían los mismos datos y se venderían o devolverían más unidades de las posibles.
  */
 @SpringBootTest

@@ -21,7 +21,7 @@ El cliente puede consultar prendas publicadas, explorar categorías, filtrar por
 2. El carrito muestra producto, talle, color, cantidad, precio mostrado, subtotal y total estimado. No reserva ni descuenta stock.
 3. Antes de abrir WhatsApp, se solicitan nombre y número de WhatsApp y se valida el formato del número. Esta validación no acredita que el número exista o pertenezca a esa persona.
 4. El backend comprueba nuevamente stock y precios. Si falta stock, identifica la variante y pide ajustar el carrito, sin informar cuántas unidades hay. Si cambió un precio, muestra el valor actualizado para que el cliente lo revise antes de continuar. La comprobación no reserva unidades.
-5. Con las condiciones verificadas, se abre WhatsApp con un mensaje que incluye nombre y número del cliente; nombre, talle, color, cantidad, precio unitario y subtotal de cada variante; total estimado y aclaración de que debe confirmarse la disponibilidad. El cliente envía el mensaje manualmente.
+5. Con las condiciones verificadas, se abre WhatsApp con un mensaje que incluye nombre y número del cliente; nombre, talle, color, cantidad, precio unitario y subtotal de cada variante; total estimado y aclaración de que debe confirmarse la disponibilidad. El cliente envía el mensaje manualmente. El administrador puede cambiar el texto, incluida esa aclaración ([mensajes editables](../mensajes-editables/spec.md)); los datos de las prendas y el total siempre se incluyen.
 6. Los intentos repetidos de generar consultas desde una misma conexión se limitan. No se guarda un historial de consultas ni se detectan duplicados por producto o variante.
 
 ## Criterios de aceptación
@@ -39,7 +39,7 @@ El cliente puede consultar prendas publicadas, explorar categorías, filtrar por
 - **Límite de consultas:** como máximo 10 intentos de generar una consulta cada 15 minutos por dirección IP, con el contador en memoria que ya usa el acceso al panel (válido mientras haya una sola instancia del backend). Cuenta cada intento, incluso los que se rechazan por stock o precio.
 - **Variante que dejó de estar disponible:** si una variante del carrito se eliminó o su prenda dejó de estar publicada, la consulta la señala como «ya no está disponible» y el carrito ofrece quitarla, igual que cuando falta stock.
 - **Precio cambiado:** el carrito se actualiza con el precio vigente y muestra un aviso. Para continuar, el cliente vuelve a solicitar la consulta, que se verifica de nuevo.
-- **Mensaje:** lo arma el backend con los datos ya verificados y devuelve el enlace de WhatsApp. El número del negocio se configura en el servidor.
+- **Mensaje:** lo arma el backend con los datos ya verificados, a partir de la plantilla que edita el administrador, y devuelve el enlace de WhatsApp. El número del negocio se configura en el servidor.
 - **Stock privado:** el catálogo solo informa si cada variante está disponible, para no revelar las cantidades del negocio. Por eso el carrito no puede limitar la cantidad al stock exacto: admite hasta 10 unidades por variante y la consulta indica qué variante no alcanza. El requisito RF-10 («no superar el stock disponible») se cumple en esa verificación.
 - **Filtros:** los aplica el backend, a partir de parámetros de la consulta.
 - **Carrito:** se guarda en el almacenamiento de la pestaña (`sessionStorage`), así sobrevive a una recarga pero se pierde al cerrar la pestaña. Si el navegador no permite guardarlo, el carrito funciona igual, solo en memoria.

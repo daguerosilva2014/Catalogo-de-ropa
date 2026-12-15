@@ -9,8 +9,10 @@ Implementado:
 - **Acceso al panel:** cuenta única de administrador, inicio y cierre de sesión con cookies y CSRF, límite de intentos y recuperación de contraseña por correo.
 - **Productos e inventario:** categorías; prendas con precio común a sus variantes de talle y color; fotos por color; publicación con sus requisitos; stock inicial, ingresos, ajustes e historial de movimientos.
 - **Catálogo público y carrito:** lista de prendas publicadas con categorías y filtros de precio y talle; detalle con fotos por color y disponibilidad de cada talle (sin revelar el stock); carrito que se conserva al recargar la página; consulta por WhatsApp que verifica stock y precios y abre el mensaje listo para enviar.
+- **Ventas y devoluciones:** registro de ventas por canal con descuento de stock en una sola operación (si falta stock, no se confirma ninguna parte); datos históricos de cada prenda vendida; lista con búsqueda por nombre o teléfono del comprador; devoluciones parciales y totales que reponen stock; anulación de ventas cargadas por error, eligiendo qué unidades vuelven al stock.
+- **Mensajes editables:** el administrador puede cambiar el texto de la consulta por WhatsApp del carrito, con marcadores (`{nombre}`, `{telefono}`, `{productos}`, `{total}`), vista previa y vuelta al texto original.
 
-Pendiente: ventas y devoluciones, avisos de reposición y despliegue (ver `docs/05 - Plan de desarrollo.md`).
+Pendiente: avisos de reposición (especificados y pospuestos: `specs/avisos-reposicion/`) y despliegue (ver `docs/05 - Plan de desarrollo.md`).
 
 ## Requisitos
 
@@ -39,6 +41,8 @@ Para que funcionen las consultas del carrito, el backend necesita el número de 
 
 Las credenciales incluidas en Compose son solo para desarrollo local. El backend permite configurar `DB_URL`, `DB_USER` y `DB_PASSWORD` por variables de entorno. En otros entornos se deben configurar credenciales adecuadas fuera del código.
 
+Al desplegar detrás de un proxy, configurar `FORWARD_HEADERS_STRATEGY=native` para que los límites de intentos por IP se apliquen a cada cliente y no al proxy (ver `docs/04 - Arquitectura.md`, sección 10.5).
+
 ## Crear la cuenta de administrador
 
 La cuenta inicial se crea una sola vez con un modo especial del backend, con PostgreSQL en ejecución:
@@ -53,5 +57,7 @@ El comando pide el correo y la contraseña (dos veces, sin mostrarla), aplica la
 - Backend: `cd backend && mvn test`. Requiere Docker en ejecución: las pruebas de integración levantan un PostgreSQL temporal con Testcontainers, independiente de la base de desarrollo.
 - Frontend: `cd frontend && npm test` (Vitest con jsdom; no necesita el backend).
 - Compilación del frontend: `cd frontend && npm run build`.
+- Cobertura del backend: `cd backend && mvn verify`. Ejecuta las pruebas y deja el informe de JaCoCo en `backend/target/site/jacoco/index.html`.
+- Análisis estático del frontend: `cd frontend && npm run lint` (ESLint con las reglas recomendadas de JavaScript y de los hooks de React).
 
 La documentación general está en `docs/` y las especificaciones y el plan inicial están en `specs/`.

@@ -88,6 +88,7 @@ El stock aumenta cuando:
 * Se carga la cantidad inicial.  
 * Se registra un ingreso de mercadería.  
 * Se registra una devolución.  
+* Se anula una venta y el administrador elige reponer unidades.  
 * Se realiza un ajuste manual que aumenta la cantidad.
 
 El stock disminuye cuando:
@@ -112,7 +113,7 @@ Cada movimiento permite identificar:
 * El stock resultante.  
 * El motivo, cuando corresponda.
 
-Los movimientos pueden originarse por una carga inicial, un ingreso de mercadería, una venta, una devolución o un ajuste manual.
+Los movimientos pueden originarse por una carga inicial, un ingreso de mercadería, una venta, una devolución, la anulación de una venta o un ajuste manual.
 
 En los ajustes manuales se deberá registrar el motivo de la corrección.
 
@@ -131,6 +132,8 @@ Una venta contiene:
 Los canales disponibles son **WhatsApp, Instagram, presencial y otro**.
 
 Al confirmar una venta, se descuenta el stock de todas las variantes incluidas. Si alguna no tiene cantidad suficiente, la venta no se confirma y no se descuenta ninguna unidad.
+
+Una venta está **confirmada** o **anulada**. No existen ventas en borrador: se registran ya confirmadas. Si se cargó por error, el administrador la anula y elige cuántas unidades de cada ítem vuelven al stock (como máximo, las vendidas menos las devueltas). La venta anulada se conserva y no admite devoluciones.
 
 ### **9.1. Ítem de venta**
 

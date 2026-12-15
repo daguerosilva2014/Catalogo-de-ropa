@@ -57,3 +57,9 @@ CLAUDE.local.md
 .copilot/
 .gemini/
 .specstory/
+
+# --- Guía de estudio personal (no se versiona) ---
+docs/guia-de-estudio/
+docs/build_guide.py
+docs/guide_template.html
+.impeccable/

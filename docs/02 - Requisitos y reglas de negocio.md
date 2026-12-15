@@ -256,6 +256,8 @@ Por lo tanto, el total registrado podría diferir del importe efectivamente cobr
 
 El administrador podrá anular una venta cargada por error y elegir cuántas unidades reponer al stock por cada variante. Para cada ítem, no podrá seleccionar más unidades que las vendidas menos las ya devueltas. Esta elección se realizará tanto si existen devoluciones registradas como si no; al anular, el stock aumentará en las cantidades seleccionadas.
 
+La venta anulada seguirá visible, marcada como anulada, y no admitirá devoluciones ni una nueva anulación.
+
 ### **RF-36. Registro de devoluciones**
 
 El administrador podrá buscar una venta y registrar la devolución de una o varias de sus prendas.
@@ -270,7 +272,7 @@ La cantidad total devuelta de cada ítem, considerando todas sus devoluciones, n
 
 ### **RF-38. Motivo de devolución**
 
-Al registrar una devolución, el administrador podrá indicar un motivo de manera opcional.
+Al registrar una devolución, el administrador podrá indicar un motivo de manera opcional, de hasta 150 caracteres.
 
 ### **RF-39. Reposición por devolución**
 
