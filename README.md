@@ -1,63 +1,132 @@
 # Catálogo de ropa
 
-Sistema para un emprendimiento de ropa: catálogo público, carrito con consultas por WhatsApp y panel privado para administrar productos, stock, ventas, devoluciones y avisos de reposición.
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 
-## Estado
+**Español** · [English](README.en.md)
 
-Implementado:
+Aplicación web para un emprendimiento de ropa: un catálogo público con consultas por WhatsApp y un panel privado para administrar prendas, stock, ventas y devoluciones.
 
-- **Acceso al panel:** cuenta única de administrador, inicio y cierre de sesión con cookies y CSRF, límite de intentos y recuperación de contraseña por correo.
-- **Productos e inventario:** categorías; prendas con precio común a sus variantes de talle y color; fotos por color; publicación con sus requisitos; stock inicial, ingresos, ajustes e historial de movimientos.
-- **Catálogo público y carrito:** lista de prendas publicadas con categorías y filtros de precio y talle; detalle con fotos por color y disponibilidad de cada talle (sin revelar el stock); carrito que se conserva al recargar la página; consulta por WhatsApp que verifica stock y precios y abre el mensaje listo para enviar.
-- **Ventas y devoluciones:** registro de ventas por canal con descuento de stock en una sola operación (si falta stock, no se confirma ninguna parte); datos históricos de cada prenda vendida; lista con búsqueda por nombre o teléfono del comprador; devoluciones parciales y totales que reponen stock; anulación de ventas cargadas por error, eligiendo qué unidades vuelven al stock.
-- **Mensajes editables:** el administrador puede cambiar el texto de la consulta por WhatsApp del carrito, con marcadores (`{nombre}`, `{telefono}`, `{productos}`, `{total}`), vista previa y vuelta al texto original.
+El negocio vende por WhatsApp, Instagram y en persona, y controlaba la mercadería a mano. Con este sistema, los clientes ven qué hay disponible antes de escribir, y cada venta actualiza el stock sin importar por qué canal se hizo.
 
-Pendiente: avisos de reposición (especificados y pospuestos: `specs/avisos-reposicion/`) y despliegue (ver `docs/05 - Plan de desarrollo.md`).
+![Catálogo público con prendas, precios y disponibilidad](docs/img/catalogo.png)
 
-## Requisitos
+<sub>Las capturas usan prendas, precios y clientes ficticios.</sub>
 
-- Java 21 y Maven 3.6.3 o posterior.
-- Node.js compatible con Vite y npm (por ejemplo, Node 22.12 o posterior).
-- Docker y Docker Compose con acceso al servicio de Docker.
+## Funcionalidades
 
-## Iniciar en desarrollo
+**Catálogo público**
 
-Desde la raíz del proyecto:
+- Prendas por categoría, con filtros de precio y talle y fotos por color.
+- Disponibilidad de cada talle, sin revelar cuántas unidades quedan.
+- Carrito que vuelve a verificar stock y precios, y abre WhatsApp con la consulta lista para enviar.
 
-1. Iniciar PostgreSQL: `docker compose up -d`.
-2. En otra terminal, ejecutar el backend: `cd backend && mvn spring-boot:run`.
-3. En otra terminal, instalar y ejecutar el frontend: `cd frontend && npm install && npm run dev`.
-4. Abrir la dirección que muestra Vite (normalmente http://localhost:5173). La página principal es el catálogo público; si no puede comunicarse con el backend, lo informa. El panel de administración está en http://localhost:5173/admin. La ruta http://localhost:8080/api/estado también permite comprobar el backend; no comprueba la conexión a PostgreSQL.
+**Panel de administración**
 
-Al iniciar, el backend aplica automáticamente las migraciones de `backend/src/main/resources/db/migration` (Flyway). Una migración ya aplicada no se modifica: los cambios de esquema se agregan como un archivo nuevo.
+- Prendas con variantes de talle y color, fotos y control de publicación.
+- Ingresos, ajustes e historial de movimientos de stock.
+- Ventas por canal, devoluciones parciales y anulaciones que reponen unidades.
+- Texto del mensaje de WhatsApp editable, con vista previa.
+- Recuperación de contraseña por correo.
 
-Compose también inicia **Mailpit**, un servidor de correo falso para desarrollo: los correos de recuperación de contraseña no salen a internet y se pueden ver en http://localhost:8025.
+<details>
+<summary>Ver el detalle de una venta</summary>
 
-Las fotos de las prendas se guardan en la carpeta `backend/imagenes` (se puede cambiar con la variable `APP_IMAGENES_DIRECTORIO`) y el backend las publica en `/imagenes/`. Esa carpeta no se incluye en Git.
+![Venta con una devolución parcial registrada](docs/img/venta.png)
 
-El proxy de Vite envía las peticiones `/api` y `/imagenes` al backend local. PostgreSQL escucha solo en la máquina local, en el puerto 5433 (para no chocar con otras instalaciones que usen el 5432). Los datos persisten en un volumen de Docker; `docker compose down` detiene los servicios sin borrar ese volumen.
+</details>
 
-Para que funcionen las consultas del carrito, el backend necesita el número de WhatsApp del negocio en `APP_WHATSAPP_NUMERO`, solo con dígitos y el código de país (por ejemplo, `APP_WHATSAPP_NUMERO=5491123456789 mvn spring-boot:run`). Sin esa variable, el catálogo funciona y la consulta informa que no está disponible.
+## Arquitectura
 
-Las credenciales incluidas en Compose son solo para desarrollo local. El backend permite configurar `DB_URL`, `DB_USER` y `DB_PASSWORD` por variables de entorno. En otros entornos se deben configurar credenciales adecuadas fuera del código.
+Es un monolito Spring Boot organizado por módulos de negocio, con un frontend React separado y PostgreSQL.
 
-Al desplegar detrás de un proxy, configurar `FORWARD_HEADERS_STRATEGY=native` para que los límites de intentos por IP se apliquen a cada cliente y no al proxy (ver `docs/04 - Arquitectura.md`, sección 10.5).
+```mermaid
+flowchart LR
+    C[Cliente] --> R[React]
+    A[Administrador] --> R
+    R -->|API REST| B[Spring Boot]
+    B --> P[(PostgreSQL)]
+    B --> F[Almacenamiento de fotos]
+    B --> S[Correo SMTP]
+    R -->|abre la consulta| W[WhatsApp]
+```
 
-## Crear la cuenta de administrador
+Los módulos, el modelo de datos y las reglas están en [docs/arquitectura.md](docs/arquitectura.md).
 
-La cuenta inicial se crea una sola vez con un modo especial del backend, con PostgreSQL en ejecución:
+## Stack
 
-1. Generar el jar: `cd backend && mvn package` (también ejecuta las pruebas, por lo que requiere Docker).
-2. Ejecutar en una terminal interactiva: `java -jar target/catalogo-ropa-0.0.1-SNAPSHOT.jar crear-admin`.
+| Área | Tecnologías |
+|---|---|
+| Backend | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Flyway |
+| Base de datos | PostgreSQL 17 |
+| Frontend | React 19, React Router, Vite |
+| Pruebas | JUnit 5, MockMvc, Testcontainers, JaCoCo, Vitest, Testing Library |
+| Desarrollo | Docker Compose, Mailpit |
 
-El comando pide el correo y la contraseña (dos veces, sin mostrarla), aplica las reglas de contraseña y termina. Si ya existe un administrador, no crea otro ni modifica el existente. Usa las mismas variables `DB_URL`, `DB_USER` y `DB_PASSWORD` que el backend. No funciona con `mvn spring-boot:run`, porque Maven no le entrega una terminal interactiva.
+## Decisiones técnicas
 
-## Verificaciones
+Las decisiones importantes están en [5 ADR](docs/adr/README.md), con sus alternativas y consecuencias:
 
-- Backend: `cd backend && mvn test`. Requiere Docker en ejecución: las pruebas de integración levantan un PostgreSQL temporal con Testcontainers, independiente de la base de desarrollo.
-- Frontend: `cd frontend && npm test` (Vitest con jsdom; no necesita el backend).
-- Compilación del frontend: `cd frontend && npm run build`.
-- Cobertura del backend: `cd backend && mvn verify`. Ejecuta las pruebas y deja el informe de JaCoCo en `backend/target/site/jacoco/index.html`.
-- Análisis estático del frontend: `cd frontend && npm run lint` (ESLint con las reglas recomendadas de JavaScript y de los hooks de React).
+| Problema | Solución | ADR |
+|---|---|---|
+| Dos ventas simultáneas no deben vender la misma unidad | Bloqueo pesimista de cada variante, siempre en el mismo orden para evitar *deadlocks* | [0003](docs/adr/0003-concurrencia-del-stock-con-bloqueo-pesimista.md) |
+| Un doble envío no debe reponer más unidades de las vendidas | Bloqueo de la venta antes de validar devoluciones y anulaciones | [0005](docs/adr/0005-bloqueo-de-la-venta-en-devoluciones-y-anulaciones.md) |
+| El archivo de una foto y su registro no comparten transacción | Orden de escritura y compensación: nunca queda un registro sin su foto | [0004](docs/adr/0004-almacenamiento-de-imagenes.md) |
+| La sesión del panel no debe quedar expuesta a JavaScript | Cookie `HttpOnly`, protección CSRF e invalidación de sesiones al cambiar la contraseña | [0001](docs/adr/0001-autenticacion-con-spring-security-y-sesion.md) |
 
-La documentación general está en `docs/` y las especificaciones y el plan inicial están en `specs/`.
+Las pruebas de concurrencia lanzan operaciones simultáneas y fallan si se quitan los bloqueos.
+
+## Probarlo en local
+
+Hacen falta Java 21, Maven, Node.js (22.22.2, 24.15 o 26 en adelante) y Docker.
+
+```bash
+git clone https://github.com/daguerosilva2014/Catalogo-de-ropa.git
+cd Catalogo-de-ropa
+docker compose up -d
+cd backend
+mvn package -DskipTests
+java -jar target/catalogo-ropa-0.0.1-SNAPSHOT.jar crear-admin   # pide correo y contraseña
+APP_WHATSAPP_NUMERO=5491100000000 java -jar target/catalogo-ropa-0.0.1-SNAPSHOT.jar
+```
+
+En otra terminal, desde la raíz:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+- **Catálogo:** `http://localhost:5173`. Aparece vacío hasta que publiques una prenda.
+- **Panel:** `http://localhost:5173/admin`
+
+El número de WhatsApp del ejemplo es ficticio; reemplazalo para probar el envío. Hay más detalles en la [guía de desarrollo](docs/desarrollo.md).
+
+## Pruebas
+
+```bash
+cd backend && mvn test                       # necesita Docker
+cd frontend && npm ci && npm test && npm run build
+```
+
+Son más de 300 pruebas automáticas. Las de integración del backend corren contra un PostgreSQL real con Testcontainers.
+
+## Estado y limitaciones
+
+- Todavía no está desplegado. Falta definir el alojamiento, el proveedor de correo y los backups.
+- Las fotos se guardan en una carpeta local. Para producción está previsto Cloudflare R2, detrás de una interfaz que ya existe.
+- Las sesiones y los límites de intentos se guardan en memoria, así que solo admite una instancia del backend.
+- Los avisos de reposición para prendas agotadas están pendientes.
+
+## Documentación
+
+- [Arquitectura](docs/arquitectura.md): módulos, modelo de datos, reglas y seguridad
+- [API REST](docs/api.md): endpoints y errores
+- [Desarrollo](docs/desarrollo.md): entorno local y configuración
+- [Decisiones de arquitectura (ADR)](docs/adr/README.md)
+
+## Autor
+
+**Daniel Aguero Silva**, estudiante de Ingeniería en Sistemas · [GitHub](https://github.com/daguerosilva2014)
+
+El código se distribuye bajo la licencia [MIT](LICENSE). El nombre y el logo de la tienda no están incluidos en ella.

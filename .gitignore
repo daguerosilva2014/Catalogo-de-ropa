@@ -58,8 +58,12 @@ CLAUDE.local.md
 .gemini/
 .specstory/
 
-# --- Guía de estudio personal (no se versiona) ---
-docs/guia-de-estudio/
-docs/build_guide.py
-docs/guide_template.html
+# --- Documentación: solo se publica la lista de abajo; el resto son notas de trabajo locales ---
+/docs/*
+!/docs/adr/
+!/docs/img/
+!/docs/api.md
+!/docs/arquitectura.md
+!/docs/desarrollo.md
+/specs/
 .impeccable/

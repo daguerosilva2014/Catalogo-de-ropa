@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Cada prenda tiene fotos por color. Los archivos pesan hasta 5 MB y se muestran en el catálogo público. En producción se usará Cloudflare R2 (docs/04 - Arquitectura), pero en desarrollo y en las pruebas no conviene depender de un servicio externo. Además, el archivo y su referencia en PostgreSQL no se pueden guardar en una misma transacción: una falla entre los dos pasos puede dejar una foto a medias.
+Cada prenda tiene fotos por color. Los archivos pesan hasta 5 MB y se muestran en el catálogo público. En producción se usará Cloudflare R2 ([arquitectura](../arquitectura.md)), pero en desarrollo y en las pruebas no conviene depender de un servicio externo. Además, el archivo y su referencia en PostgreSQL no se pueden guardar en una misma transacción: una falla entre los dos pasos puede dejar una foto a medias.
 
 ## Decisión
 
