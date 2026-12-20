@@ -20,6 +20,36 @@ The business sells through WhatsApp, Instagram and in person, and used to track 
 - **Sales:** sales by channel, partial returns and cancellations that restock units.
 - **Admin access:** session cookies, CSRF protection, attempt limits and password recovery by email.
 
+## Screenshots
+
+**Product page: colors and sizes, without revealing unit counts**
+
+![Product page: colors and sizes, without revealing unit counts](docs/img/producto.png)
+
+**The cart checks prices and stock again before opening WhatsApp**
+
+![The cart checks prices and stock again before opening WhatsApp](docs/img/carrito-precio-cambiado.png)
+
+**A draft product lists what it needs before it can be published**
+
+![A draft product lists what it needs before it can be published](docs/img/requisitos-publicacion.png)
+
+**Stock by size and color, with entries and adjustments**
+
+![Stock by size and color, with entries and adjustments](docs/img/variantes-stock.png)
+
+**Stock history: sales, returns, entries and adjustments**
+
+![Stock history: sales, returns, entries and adjustments](docs/img/movimientos-stock.png)
+
+**Sale with a partial return**
+
+![Sale with a partial return](docs/img/venta.png)
+
+**Editable WhatsApp message with a preview**
+
+![Editable WhatsApp message with a preview](docs/img/mensaje-whatsapp.png)
+
 ## Stack
 
 | Area | Technologies |

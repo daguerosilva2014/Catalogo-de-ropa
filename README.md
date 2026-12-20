@@ -28,12 +28,35 @@ El negocio vende por WhatsApp, Instagram y en persona, y controlaba la mercader�
 - Texto del mensaje de WhatsApp editable, con vista previa.
 - Recuperación de contraseña por correo.
 
-<details>
-<summary>Ver el detalle de una venta</summary>
+## Capturas
+
+**Detalle de una prenda: colores y talles, sin revelar cuántas unidades quedan**
+
+![Detalle de una prenda: colores y talles, sin revelar cuántas unidades quedan](docs/img/producto.png)
+
+**El carrito vuelve a verificar precios y stock antes de abrir WhatsApp**
+
+![El carrito vuelve a verificar precios y stock antes de abrir WhatsApp](docs/img/carrito-precio-cambiado.png)
+
+**Una prenda en borrador muestra qué le falta para publicarse**
+
+![Una prenda en borrador muestra qué le falta para publicarse](docs/img/requisitos-publicacion.png)
+
+**Stock por talle y color, con ingresos y ajustes**
+
+![Stock por talle y color, con ingresos y ajustes](docs/img/variantes-stock.png)
+
+**Historial de movimientos: ventas, devoluciones, ingresos y ajustes**
+
+![Historial de movimientos: ventas, devoluciones, ingresos y ajustes](docs/img/movimientos-stock.png)
+
+**Venta con una devolución parcial registrada**
 
 ![Venta con una devolución parcial registrada](docs/img/venta.png)
 
-</details>
+**Mensaje de WhatsApp editable, con vista previa**
+
+![Mensaje de WhatsApp editable, con vista previa](docs/img/mensaje-whatsapp.png)
 
 ## Arquitectura
 
